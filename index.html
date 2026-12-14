@@ -124,6 +124,8 @@ button,input,select{font:inherit;color:inherit}
 .fxh b{font:700 24px/1 "Barlow Condensed",sans-serif;width:22px}
 .fxh select{flex:1}
 .small.rec{background:#c8372d;color:#fff}
+.kh{font:700 16px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;margin:14px 0 6px}
+.kh span{font:400 13px Barlow,sans-serif;letter-spacing:0;color:var(--dim);margin-left:6px}
 #mixbar{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 8px;padding:0 12px;border-radius:8px;background:#c8372d;color:#fff;font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em}
 #mixbar[hidden],.menu[hidden]{display:none}
 #mixbar i{width:10px;height:10px;border-radius:50%;background:#fff}
@@ -230,7 +232,10 @@ audio{width:100%;margin-top:10px}
   <p>Live: plays from zero on the deck and keeps your moves. Bounce: mixes it as it sits.</p>
   <ul class="notes" id="notes"></ul>
   <h3>5 · KEEP IT</h3>
-  <div id="out"><p>Make a mix above, then save the master here.</p></div>
+  <h4 class="kh">THE MIX <span>the song, as audio</span></h4>
+  <div id="out"><p>Make a mix above and it will be here to play and save.</p></div>
+  <h4 class="kh">THE TAPE <span>the project</span></h4>
+  <p>Every track and setting, to pick up later or on another device.</p>
   <div class="row"><button class="small" id="expt">EXPORT TAPE</button><button class="small" id="closemix">BACK TO RECORD</button></div>
 </div></div>
 
@@ -345,7 +350,7 @@ const metaObj=()=>({name:tapeName,master,zeroPos,bpm:+$('#bpm').value,count:$('#
 function saveMeta(){clearTimeout(sT);sT=setTimeout(()=>{if(!tapeId)return;put('meta:'+tapeId,metaObj());const info={id:tapeId,name:tapeName,updated:Date.now(),len:tapeEnd()},e=tapes.find(x=>x.id===tapeId);if(e)Object.assign(e,info);else tapes.push(info);put('tapes',tapes);put('last',tapeId);renderLib()},300)}
 const saveBuf=t=>{put('buf:'+tapeId+':'+t.id,t.buf?{sr:SR,d:t.buf}:null);saveMeta()};
 function applyMeta(m){master=m.master??.75;zeroPos=m.zeroPos||0;if(m.bpm)$('#bpm').value=m.bpm;if(m.count!=null)$('#count').value='0';$('#click').checked=!!m.click;FXST=m.fx?JSON.parse(JSON.stringify(m.fx)):fxDef();fxAll();$('#pre').value=String(m.pre||0);$('#prebeep').checked=m.prebeep!==false;(m.tracks||[]).forEach((x,i)=>{if(T[i])Object.assign(T[i],x)});if(mGain)mGain.gain.value=fGain(master)}
-function clearDeck(){if(playing)stop();FXST=fxDef();fxAll();T.forEach((t,i)=>Object.assign(t,fresh(i)));master=.75;zeroPos=0;pos=0;lastTake=null;mixBlob=null;$('#notes').innerHTML='';$('#out').innerHTML='<p>Make a mix above, then save the master here.</p>';$('#demoNote').hidden=true;if(mGain)mGain.gain.value=fGain(master)}
+function clearDeck(){if(playing)stop();FXST=fxDef();fxAll();T.forEach((t,i)=>Object.assign(t,fresh(i)));master=.75;zeroPos=0;pos=0;lastTake=null;mixBlob=null;$('#notes').innerHTML='';$('#out').innerHTML='<p>Make a mix above and it will be here to play and save.</p>';$('#demoNote').hidden=true;if(mGain)mGain.gain.value=fGain(master)}
 async function loadTape(id){
   clearDeck();tapeId=id;const m=await get('meta:'+id);tapeName=(m&&m.name)||'Tape';if(m)applyMeta(m);
   for(const t of T){const b=await get('buf:'+id+':'+t.id);if(b&&b.d)t.buf=resample(b.d,b.sr)}
@@ -733,9 +738,9 @@ function showMix(r,notes){
   $('#notes').innerHTML=notes.join('')+`<li><b>Master</b>: gentle bus compression, ${r.mk>=0?'raised':'brought down'} ${Math.abs(r.mk).toFixed(1)} dB to about ${Math.round(r.rms)} dB average, peaks held at ${r.pk.toFixed(1)} dB.</li>`;
   const u=wav24([r.a,r.b],r.a.length);mixBlob=u;mixLen=r.a.length;
   const name=(safe(tapeName)||'tAPE')+' master '+stamp()+'.wav',url=URL.createObjectURL(new Blob([u],{type:'audio/wav'}));
-  $('#out').innerHTML=`<audio controls src="${url}"></audio><div class="row"><a class="small go" href="${url}" download="${name}">SAVE MASTER</a><button class="small go" id="zipb">EXPORT TAPE</button>${navigator.canShare?'<button class="small" id="shb">SHARE MIX</button>':''}</div><p>The tape file is a zip with each track as recorded (24-bit, all starting at zero), the master, and every setting. Load it from Tapes on any device to carry on.</p>`;
-  $('#zipb').onclick=tapeZip;
-  const sh=$('#shb');if(sh){const f=new File([u],name,{type:'audio/wav'});if(navigator.canShare({files:[f]}))sh.onclick=()=>navigator.share({files:[f]}).catch(()=>{});else sh.remove()}
+  $('#out').innerHTML=`<audio controls src="${url}"></audio><div class="row"><button class="small go" id="savemix" style="min-height:48px;font-size:16px">SAVE MIX AUDIO</button></div><p>The finished song as one WAV file. Save it to Files, AirDrop it or send it.</p>`;
+  const f=new File([u],name,{type:'audio/wav'}),sh=navigator.canShare&&navigator.canShare({files:[f]});
+  $('#savemix').onclick=()=>{if(sh)navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}};
 }
 
 /* demo tape */
