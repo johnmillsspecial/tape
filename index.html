@@ -126,7 +126,6 @@ button,input,select{font:inherit;color:inherit}
 .tpk button[aria-pressed="true"]{background:var(--g);color:#141516;box-shadow:none}
 .wv{position:relative;margin-top:8px;background:#0e0f10;border-radius:8px;height:170px;touch-action:none}
 .wv canvas{width:100%;height:100%;display:block}
-.wvn{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;margin:0!important;padding:0 16px;pointer-events:none}
 .sh label.rg{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5em;white-space:nowrap;font:600 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;color:var(--dim)}
 .rg output{text-align:right;color:var(--ink);font:600 16px/1 "Barlow Condensed",sans-serif}
 .mrow{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;gap:12px;align-items:center;margin-top:12px}
@@ -187,7 +186,7 @@ audio{width:100%;margin-top:10px}
   <label style="display:grid;grid-template-columns:auto minmax(0,1fr)">Name <input type="text" id="trn" maxlength="12"></label>
   <h3>LOOP</h3>
   <div class="row" style="margin-top:4px"><button class="small" id="trloop" aria-pressed="false">LOOP OFF</button><button class="small go" id="trplay">PLAY</button><span class="leg" id="trlen" style="margin-left:auto"></span></div>
-  <div class="wv" id="wvbox"><canvas id="wv" aria-label="Waveform. Drag the green handles to set where the loop starts and ends."></canvas><p class="wvn" id="wvn"></p></div>
+  <div class="wv" id="wvbox"><canvas id="wv" aria-label="Waveform. Drag the green handles to set where the loop starts and ends."></canvas></div><p id="wvn" style="margin-top:6px"></p>
   <h3>EQ</h3>
   <label class="rg">MID FREQ <input type="range" id="trmf" min="0" max="1" step="0.001"><output id="trmfv"></output></label>
   <label class="rg">MID GAIN <input type="range" id="trmg" min="-12" max="12" step="0.5"><output id="trmgv"></output></label>
@@ -702,7 +701,7 @@ const mfHz=v=>Math.round(200*Math.pow(25,v)),hzMf=h=>Math.log((h||1000)/200)/Mat
 const hzTxt=h=>h>=1000?(h/1000).toFixed(h>=10000?0:1)+' kHz':h+' Hz';
 function trRender(){const t=T[tSel];
   $('#tpk').innerHTML=T.map(x=>`<button class="${x.buf?'has':''}" data-t="${x.id}" aria-pressed="${x.id===tSel}">${esc(x.name.trim()||String(x.id+1))}</button>`).join('');
-  if(document.activeElement!==$('#trn'))$('#trn').value=t.name;
+  if(document.activeElement!==$('#trn')){$('#trn').value=t.name;$('#trn').placeholder='Track '+(t.id+1)}
   $('#trloop').textContent=t.loop?'LOOP ON':'LOOP OFF';$('#trloop').setAttribute('aria-pressed',!!t.loop);$('#trloop').classList.toggle('go',!!t.loop);
   $('#trplay').textContent=playing?'STOP':'PLAY';
   $('#trmf').value=hzMf(t.mf);$('#trmfv').textContent=hzTxt(t.mf||1000);
