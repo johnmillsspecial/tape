@@ -34,12 +34,17 @@ button,input,select{font:inherit;color:inherit}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
 .wm{font:700 30px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em}
-.tn{background:none;border:0;padding:6px 0;min-height:44px;color:var(--dim);font:500 15px/1.2 Barlow,sans-serif;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw;text-align:left}
+.tn{background:none;border:0;padding:6px 0;min-height:44px;color:var(--ink);font:600 18px/1.2 Barlow,sans-serif;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw;text-align:left}
 .ctrw{display:flex;align-items:center;gap:6px}
 .ctr{font:600 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;min-width:3.1em;text-align:right}
 .small{min-height:44px;padding:0 12px;border-radius:6px;border:0;background:var(--ctl);font:600 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;cursor:pointer}
 .menu{display:flex;align-items:center;gap:6px;margin:6px 0 8px;flex-wrap:wrap}
 .menu .leg{margin-left:auto}
+.tabs{display:flex;gap:4px;padding:3px;background:var(--ctl);border-radius:8px}
+.tabs button{min-height:40px;padding:0 14px;border:0;border-radius:6px;background:transparent;color:var(--dim);font:700 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;cursor:pointer}
+.tabs button[aria-current="page"]{background:#ecebe7;color:#141516}
+.tabs button:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.sh h3{font:600 12px/1 "Barlow Condensed",sans-serif;letter-spacing:.12em;color:var(--dim);margin:18px 0 4px}
 .go{background:var(--hi);color:#1a1a1a}
 .strips{flex:1 1 auto;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 18px)/4);gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .strips::-webkit-scrollbar{display:none}
@@ -144,13 +149,11 @@ audio{width:100%;margin-top:10px}
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="wm">tAPE</span><button class="tn" id="plate" aria-label="Open tapes"><span id="sub">Tape</span></button></div>
+    <div class="brand"><span class="wm">tAPE</span><button class="tn" id="plate" aria-label="Open tapes"><span id="sub">Tape</span> <span aria-hidden="true" style="color:var(--dim);font-size:13px">▾</span></button></div>
     <div class="ctrw"><div class="ctr" id="ctr" aria-label="Tape counter">00:00</div><button class="small" id="reset" title="Set the counter to zero here">RESET</button></div>
   </header>
   <div class="menu">
-    <button class="small" id="libb">TAPES</button>
-    <button class="small" id="mixb">MIXDOWN</button>
-    <button class="small" id="setb">SETUP</button>
+    <nav class="tabs" aria-label="Rooms"><button id="tRec" aria-current="page">RECORD</button><button id="mixb">MASTER</button><button id="setb">SETUP</button></nav>
     <span class="leg" id="tempoLeg">LENGTH 0:00</span>
   </div>
   
@@ -170,11 +173,11 @@ audio{width:100%;margin-top:10px}
 <div id="ov" aria-hidden="true"><span id="ovn"></span><span id="ovl">Get ready</span></div>
 
 <div class="sheet" id="mixs"><div class="sh">
-  <h2>Mixdown</h2>
+  <h2>Master</h2>
   <p>The engineer listens to each track and sets its trim, low cut and compression. Your faders, EQ and pan stay as you left them.</p>
   <div class="mrow"><span class="leg" style="font-size:13px">MASTER</span><div class="fd h" id="mfd" role="slider" tabindex="0" aria-label="Master level"><div class="slot"></div><div class="cap"></div></div><span class="fdv" id="mfv">+0.0</span></div>
   <label><input type="checkbox" id="auto" checked> Let the engineer set the trims</label>
-  <div class="row"><button class="small go" id="livemix" style="min-height:48px;font-size:16px">RECORD LIVE MIX</button><button class="small" id="runmix" style="min-height:48px">BOUNCE TAPE</button><button class="small" id="closemix">CLOSE</button></div>
+  <div class="row"><button class="small go" id="livemix" style="min-height:48px;font-size:16px">RECORD LIVE MIX</button><button class="small" id="runmix" style="min-height:48px">BOUNCE TAPE</button><button class="small" id="closemix">BACK TO RECORD</button></div>
   <p>Record live mix plays the tape from zero and records what you hear, fader moves and all. Press STOP to finish. Bounce tape mixes the whole tape as the faders are set now.</p>
   <ul class="notes" id="notes"></ul>
   <div id="out"></div>
@@ -184,6 +187,16 @@ audio{width:100%;margin-top:10px}
   <h2>Setup</h2>
 <div hidden><input type="number" id="bpm" value="96"><select id="count"><option value="0" selected>0</option></select><input type="checkbox" id="click"></div>
   
+  <h3>THIS TAPE</h3>
+  <p>These travel with the tape.</p>
+  <label>Count-in before recording <select id="pre"><option value="0" selected>Off</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
+  <label><input type="checkbox" id="prebeep" checked> Beep on each second of the count-in</label>
+  <div class="row"><button class="small" id="undo">UNDO LAST TAKE</button></div>
+  <p>Erase a track</p>
+  <div class="row" id="erase"></div>
+  <hr>
+  <h3>THE MACHINE</h3>
+  <p>These stay on this device, for every tape.</p>
   <label style="display:grid;grid-template-columns:auto minmax(0,1fr)">Input <select id="insel"><option value="">Default input</option></select></label>
   <p id="innote">The phone's own mic shows as MIC on the channels. Plug in an interface and the channels switch to IN 1 and IN 2.</p>
   <hr>
@@ -196,14 +209,9 @@ audio{width:100%;margin-top:10px}
   </details>
   <hr>
   <label>Mic level <select id="miclvl"><option value="0">Low, for loud sources</option><option value="8" selected>Normal</option><option value="16">High</option><option value="24">Very high, for quiet voices</option></select></label>
-  <label>Count-in before recording <select id="pre"><option value="0" selected>Off</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
-  <label><input type="checkbox" id="prebeep" checked> Beep on each second of the count-in</label>
+  <label><input type="checkbox" id="prenew"> Count-in on for new tapes</label>
   <label><input type="checkbox" id="awake" checked> Keep the screen awake while tAPE is open</label>
-  <hr>
-  <div class="row"><button class="small" id="undo">UNDO LAST TAKE</button></div>
-  <p>Erase a track</p>
-  <div class="row" id="erase"></div>
-  <div class="row"><button class="small" id="closeset">CLOSE</button></div>
+  <div class="row"><button class="small" id="closeset">BACK TO RECORD</button></div>
 </div></div>
 
 <div class="sheet" id="syncs"><div class="sh">
@@ -214,9 +222,9 @@ audio{width:100%;margin-top:10px}
 
 <div class="sheet" id="libs"><div class="sh">
   <h2>Tapes</h2>
-  <p>A tape is a whole project: all eight tracks and every setting on the deck. The deck opens to the last tape you used.</p>
+  <p>A tape is a whole project: all eight tracks and every setting. Tapes save as you work. Export sends the whole tape to Files or wherever you share it; Load tape brings one in from a file.</p>
   <label style="display:grid;grid-template-columns:auto minmax(0,1fr)">On the deck <input type="text" id="tname" maxlength="40"></label>
-  <div class="row"><button class="small go" id="newt">NEW TAPE</button><button class="small" id="savet">SAVE TAPE FILE</button><button class="small" id="loadt">LOAD TAPE FILE</button></div>
+  <div class="row"><button class="small go" id="newt">NEW TAPE</button><button class="small" id="savet">EXPORT TAPE</button><button class="small" id="loadt">LOAD TAPE</button></div>
   <p id="demoNote" hidden>The demo tape is a generated song on tracks 1 to 4 so you can hear the deck. Start a new tape to record your own.</p>
   <ul class="lib" id="lib"></ul>
   <div class="row"><button class="small" id="closelib">CLOSE</button></div>
@@ -249,17 +257,17 @@ const put=(k,v)=>{if(!idb)return;try{idb.transaction('kv','readwrite').objectSto
 const del=k=>{if(!idb)return;try{idb.transaction('kv','readwrite').objectStore('kv').delete(k)}catch(e){}};
 const get=k=>new Promise(r=>{if(!idb)return r(undefined);try{const q=idb.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined)}catch(e){r(undefined)}});
 let sT=null;
-const metaObj=()=>({name:tapeName,master,zeroPos,bpm:+$('#bpm').value,count:$('#count').value,click:$('#click').checked,tracks:T.map(t=>({name:t.name,trim:t.trim,hi:t.hi,lo:t.lo,pan:t.pan,fader:t.fader,mute:t.mute,solo:t.solo,input:t.input,hpf:t.hpf,comp:t.comp,loop:t.loop,sp:t.sp}))});
+const metaObj=()=>({name:tapeName,master,zeroPos,bpm:+$('#bpm').value,count:$('#count').value,click:$('#click').checked,pre:+$('#pre').value,prebeep:$('#prebeep').checked,tracks:T.map(t=>({name:t.name,trim:t.trim,hi:t.hi,lo:t.lo,pan:t.pan,fader:t.fader,mute:t.mute,solo:t.solo,input:t.input,hpf:t.hpf,comp:t.comp,loop:t.loop,sp:t.sp}))});
 function saveMeta(){clearTimeout(sT);sT=setTimeout(()=>{if(!tapeId)return;put('meta:'+tapeId,metaObj());const info={id:tapeId,name:tapeName,updated:Date.now(),len:tapeEnd()},e=tapes.find(x=>x.id===tapeId);if(e)Object.assign(e,info);else tapes.push(info);put('tapes',tapes);put('last',tapeId);renderLib()},300)}
 const saveBuf=t=>{put('buf:'+tapeId+':'+t.id,t.buf?{sr:SR,d:t.buf}:null);saveMeta()};
-function applyMeta(m){master=m.master??.75;zeroPos=m.zeroPos||0;if(m.bpm)$('#bpm').value=m.bpm;if(m.count!=null)$('#count').value='0';$('#click').checked=!!m.click;(m.tracks||[]).forEach((x,i)=>{if(T[i])Object.assign(T[i],x)});if(mGain)mGain.gain.value=fGain(master)}
+function applyMeta(m){master=m.master??.75;zeroPos=m.zeroPos||0;if(m.bpm)$('#bpm').value=m.bpm;if(m.count!=null)$('#count').value='0';$('#click').checked=!!m.click;$('#pre').value=String(m.pre||0);$('#prebeep').checked=m.prebeep!==false;(m.tracks||[]).forEach((x,i)=>{if(T[i])Object.assign(T[i],x)});if(mGain)mGain.gain.value=fGain(master)}
 function clearDeck(){if(playing)stop();T.forEach((t,i)=>Object.assign(t,fresh(i)));master=.75;zeroPos=0;pos=0;lastTake=null;mixBlob=null;$('#notes').innerHTML='';$('#out').innerHTML='';$('#demoNote').hidden=true;if(mGain)mGain.gain.value=fGain(master)}
 async function loadTape(id){
   clearDeck();tapeId=id;const m=await get('meta:'+id);tapeName=(m&&m.name)||'Tape';if(m)applyMeta(m);
   for(const t of T){const b=await get('buf:'+id+':'+t.id);if(b&&b.d)t.buf=resample(b.d,b.sr)}
   put('last',id);render();renderLib();say('Loaded '+tapeName+'.');
 }
-function newTape(name){clearDeck();tapeId='t'+Date.now().toString(36);tapeName=name||('Tape '+(tapes.length+1));render();saveMeta();say(tapeName+' is on the deck. All eight tracks are blank.')}
+function newTape(name){clearDeck();let pl='0';try{if(localStorage.getItem('tape-prenew')==='1')pl=localStorage.getItem('tape-prelen')||'3'}catch(e){}$('#pre').value=pl;$('#prebeep').checked=true;tapeId='t'+Date.now().toString(36);tapeName=name||('Tape '+(tapes.length+1));render();saveMeta();say(tapeName+' is on the deck. All eight tracks are blank.')}
 async function deleteTape(id){['meta:'+id,0,1,2,3,4,5,6,7].forEach(k=>del(typeof k==='number'?'buf:'+id+':'+k:k));tapes=tapes.filter(x=>x.id!==id);put('tapes',tapes);
   if(id===tapeId){if(tapes.length)await loadTape(tapes.slice().sort((a,b)=>b.updated-a.updated)[0].id);else newTape()}else renderLib()}
 function resample(d,from){if(from===SR)return d;const n=Math.round(d.length*SR/from),o=new Float32Array(n),r=from/SR;for(let i=0;i<n;i++){const x=i*r,j=Math.floor(x),f=x-j;o[i]=(d[j]||0)*(1-f)+(d[j+1]||0)*f}return o}
@@ -317,9 +325,10 @@ window.addEventListener('pageshow',e=>{if(e.persisted)staleCtx=true});
 const micDb=()=>+($('#miclvl').value||8);
 try{const m=localStorage.getItem('tape-miclvl');if(m!==null)$('#miclvl').value=m}catch(e){}
 $('#miclvl').onchange=e=>{try{localStorage.setItem('tape-miclvl',e.target.value)}catch(x){}if(srcMic&&inBoost&&ctx)inBoost.gain.setTargetAtTime(dbToG(micDb()),ctx.currentTime,.05);say('Mic level: '+e.target.selectedOptions[0].textContent.split(',')[0]+'. Watch the meter: green and amber are good, red is too hot.')};
-try{const v=localStorage.getItem('tape-pre');if(v!==null)$('#pre').value=v;$('#prebeep').checked=localStorage.getItem('tape-prebeep')!=='0'}catch(e){}
-$('#pre').onchange=e=>{try{localStorage.setItem('tape-pre',e.target.value)}catch(x){}};
-$('#prebeep').onchange=e=>{try{localStorage.setItem('tape-prebeep',e.target.checked?'1':'0')}catch(x){}};
+try{$('#prenew').checked=localStorage.getItem('tape-prenew')==='1'}catch(e){}
+$('#prenew').onchange=e=>{try{localStorage.setItem('tape-prenew',e.target.checked?'1':'0')}catch(x){}};
+$('#pre').onchange=e=>{if(+e.target.value)try{localStorage.setItem('tape-prelen',e.target.value)}catch(x){}saveMeta()};
+$('#prebeep').onchange=()=>saveMeta();
 let wl=null;
 async function keepAwake(){
   if(!$('#awake').checked||wl||document.visibilityState!=='visible'||!('wakeLock' in navigator))return;
@@ -654,7 +663,10 @@ function demo(){
 }
 
 /* sheets and setup */
-const open=id=>$(id).classList.add('on'),close=id=>$(id).classList.remove('on');
+const tabFor={'#mixs':'#mixb','#sets':'#setb'};
+const tabSel=id=>{document.querySelectorAll('.tabs button').forEach(b=>b.removeAttribute('aria-current'));$(tabFor[id]||'#tRec').setAttribute('aria-current','page')};
+const open=id=>{$(id).classList.add('on');if(tabFor[id])tabSel(id)},close=id=>{$(id).classList.remove('on');if(tabFor[id])tabSel(null)};
+$('#tRec').onclick=()=>{['#mixs','#sets','#libs'].forEach(close);tabSel(null)};
 $('#mixb').onclick=()=>open('#mixs');$('#closemix').onclick=()=>close('#mixs');$('#runmix').onclick=runMix;$('#livemix').onclick=liveMix;
 $('#setb').onclick=()=>{eraseList();open('#sets')};$('#closeset').onclick=()=>close('#sets');
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('on')}));
@@ -688,7 +700,7 @@ $('#newt').onclick=()=>{newTape();close('#libs')};
 $('#savet').onclick=tapeZip;
 const tIn=document.createElement('input');tIn.type='file';tIn.accept='.zip,application/zip';tIn.onchange=()=>{const f=tIn.files[0];tIn.value='';if(f)importTape(f)};
 $('#loadt').onclick=()=>tIn.click();
-$('#libb').onclick=()=>{renderLib();open('#libs')};$('#plate').onclick=()=>{renderLib();open('#libs')};$('#closelib').onclick=()=>close('#libs');
+$('#plate').onclick=()=>{renderLib();open('#libs')};$('#closelib').onclick=()=>close('#libs');
 
 /* channel groups on narrow screens */
 let lastPg=-1;
