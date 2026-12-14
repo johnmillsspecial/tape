@@ -119,6 +119,14 @@ button,input,select{font:inherit;color:inherit}
 .sh select,.sh input[type=number],.sh input[type=text]{min-height:44px;font-size:16px;background:var(--bg);border:1px solid var(--edge);border-radius:6px;padding:0 10px}
 .sh input[type=checkbox]{width:22px;height:22px;accent-color:var(--hi)}
 .sh input[type=range]{width:100%;accent-color:var(--hi)}
+.fxs{background:var(--bg);border-radius:8px;padding:6px 10px;margin-top:8px}
+.fxh{display:flex;align-items:center;gap:12px}
+.fxh b{font:700 24px/1 "Barlow Condensed",sans-serif;width:22px}
+.fxh select{flex:1}
+.small.rec{background:#c8372d;color:#fff}
+#mixbar{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 8px;padding:0 12px;border-radius:8px;background:#c8372d;color:#fff;font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em}
+#mixbar[hidden],.menu[hidden]{display:none}
+#mixbar i{width:10px;height:10px;border-radius:50%;background:#fff}
 .sh hr{border:0;border-top:1px solid var(--edge);margin:16px 0}
 .tpk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 4px}
 .tpk button{min-height:40px;border-radius:5px;border:0;background:transparent;color:var(--dim);box-shadow:inset 0 0 0 1px var(--edge);font:600 15px/1 "Barlow Condensed",sans-serif;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
@@ -165,6 +173,7 @@ audio{width:100%;margin-top:10px}
     <span class="leg" id="tempoLeg">LENGTH 0:00</span>
   </div>
   
+  <div id="mixbar" role="status" hidden><i></i>RECORDING MIX<span style="margin-left:auto;font:500 13px Barlow,sans-serif;letter-spacing:0">STOP to finish</span></div>
   <div class="strips" id="strips"></div>
   <div class="pgr" id="pgr" hidden><button data-g="0" aria-pressed="true">1–4</button><button data-g="1" aria-pressed="false">5–8</button></div>
   <p class="msg" id="msg"></p>
@@ -194,19 +203,35 @@ audio{width:100%;margin-top:10px}
   <h3>SENDS</h3>
   <label class="rg">SEND A <input type="range" id="trsa" min="0" max="10" step="0.1"><output id="trsav"></output></label>
   <label class="rg">SEND B <input type="range" id="trsb" min="0" max="10" step="0.1"><output id="trsbv"></output></label>
-  <p>The sends feed effects A and B in Master. They are saved now and will sound once the effects arrive.</p>
+  <p>0 sends nothing, 7 sends the track at full level, 10 pushes it harder. Choose the effects in Master.</p>
   <div class="row"><button class="small" id="closetrk">BACK TO RECORD</button></div>
 </div></div>
 
 <div class="sheet" id="mixs"><div class="sh">
   <h2>Master</h2>
-  <p>The engineer listens to each track and sets its trim, low cut and compression. Your faders, EQ and pan stay as you left them.</p>
-  <div class="mrow"><span class="leg" style="font-size:13px">MASTER</span><div class="fd h" id="mfd" role="slider" tabindex="0" aria-label="Master level"><div class="slot"></div><div class="cap"></div></div><span class="fdv" id="mfv">+0.0</span></div>
+  <h3>1 · EFFECTS</h3><p>Fed by each track's sends A and B in Tracks.</p>
+  <div class="fxs"><div class="fxh"><b>A</b><select id="fxAt" aria-label="Effect A"><option value="reverb">REVERB</option><option value="delay">DELAY</option><option value="phaser">PHASER</option><option value="off">OFF</option></select></div>
+  <label class="rg"><span id="fxA1l">SIZE</span><input type="range" id="fxA1" min="0" max="1" step="0.01"><output id="fxA1v"></output></label>
+  <label class="rg"><span id="fxA2l">TONE</span><input type="range" id="fxA2" min="0" max="1" step="0.01"><output id="fxA2v"></output></label>
+  <label class="rg">RETURN<input type="range" id="fxAr" min="0" max="1" step="0.01"><output id="fxArv"></output></label></div>
+  <div class="fxs"><div class="fxh"><b>B</b><select id="fxBt" aria-label="Effect B"><option value="reverb">REVERB</option><option value="delay">DELAY</option><option value="phaser">PHASER</option><option value="off">OFF</option></select></div>
+  <label class="rg"><span id="fxB1l">SIZE</span><input type="range" id="fxB1" min="0" max="1" step="0.01"><output id="fxB1v"></output></label>
+  <label class="rg"><span id="fxB2l">TONE</span><input type="range" id="fxB2" min="0" max="1" step="0.01"><output id="fxB2v"></output></label>
+  <label class="rg">RETURN<input type="range" id="fxBr" min="0" max="1" step="0.01"><output id="fxBrv"></output></label></div>
+  <h3>2 · ACROSS THE MIX</h3>
+  <label class="rg">TAPE<input type="range" id="mxtape" min="0" max="1" step="0.01"><output id="mxtapev"></output></label>
+  <label class="rg">WOW<input type="range" id="mxwow" min="0" max="1" step="0.01"><output id="mxwowv"></output></label>
+  <label class="rg">DRIVE<input type="range" id="mxdrive" min="0" max="1" step="0.01"><output id="mxdrivev"></output></label>
   <label><input type="checkbox" id="auto" checked> Let the engineer set the trims</label>
-  <div class="row"><button class="small go" id="livemix" style="min-height:48px;font-size:16px">RECORD LIVE MIX</button><button class="small" id="runmix" style="min-height:48px">BOUNCE TAPE</button><button class="small" id="closemix">BACK TO RECORD</button></div>
-  <p>Record live mix plays the tape from zero and records what you hear, fader moves and all. Press STOP to finish. Bounce tape mixes the whole tape as the faders are set now.</p>
+  <h3>3 · MASTER</h3>
+  <div class="mrow"><span class="leg" style="font-size:13px">LEVEL</span><div class="fd h" id="mfd" role="slider" tabindex="0" aria-label="Master level"><div class="slot"></div><div class="cap"></div></div><span class="fdv" id="mfv">+0.0</span></div>
+  <h3>4 · MAKE THE MIX</h3>
+  <div class="row"><button class="small rec" id="livemix" style="min-height:48px;font-size:16px">RECORD LIVE MIX</button><button class="small" id="runmix" style="min-height:48px;font-size:16px">BOUNCE</button></div>
+  <p>Live: plays from zero on the deck and keeps your moves. Bounce: mixes it as it sits.</p>
   <ul class="notes" id="notes"></ul>
-  <div id="out"></div>
+  <h3>5 · KEEP IT</h3>
+  <div id="out"><p>Make a mix above, then save the master here.</p></div>
+  <div class="row"><button class="small" id="expt">EXPORT TAPE</button><button class="small" id="closemix">BACK TO RECORD</button></div>
 </div></div>
 
 <div class="sheet" id="sets"><div class="sh">
@@ -274,7 +299,40 @@ let calib=null,nudge=0;
 try{nudge=+(localStorage.getItem('ft2-nudge')||0)||0}catch(e){}
 let inBoost=null,inLim=null,devKey='',syncAsked=false,srcMic=false,inPick='';try{inPick=localStorage.getItem('tape-in')||''}catch(e){}
 const calKey=()=>'tape-sync:'+devKey;
-let mGain=null;if(ctx){mGain=ctx.createGain();mGain.connect(ctx.destination)}
+let mGain=null,FX=null;
+const fxDef=()=>({s:[{type:'reverb',p1:.4,p2:.5,ret:.5},{type:'delay',p1:.3,p2:.35,ret:.4}],m:{tape:0,wow:0,drive:0}});
+let FXST=fxDef();
+const sendG=v=>v<=0?0:dbToG((v-7)*3);
+const PV=(c,p,v)=>{if(c===ctx)p.setTargetAtTime(v,c.currentTime,.03);else p.value=v};
+function irBuf(c,size){const len=Math.round((.4+size*3.6)*c.sampleRate),b=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++){const x=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-x,3)*(i<c.sampleRate*.004?i/(c.sampleRate*.004):1)}}return b}
+function satCurve(k){const n=2048,o=new Float32Array(n),mk=Math.pow(k/Math.tanh(k),.6);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;o[i]=Math.tanh(k*x)/Math.tanh(k)/mk}return o}
+function buildFx(c){const f={c,sum:c.createGain(),aIn:c.createGain(),bIn:c.createGain(),ret:[c.createGain(),c.createGain()],slots:[null,null]};
+  f.ret[0].connect(f.sum);f.ret[1].connect(f.sum);
+  f.wd=c.createDelay(.05);f.sh=c.createWaveShaper();f.sh.oversample='2x';f.tl=c.createBiquadFilter();f.tl.type='lowshelf';f.tl.frequency.value=110;f.th=c.createBiquadFilter();f.th.type='highshelf';f.th.frequency.value=7000;f.out=c.createGain();
+  f.sum.connect(f.wd);f.wd.connect(f.sh);f.sh.connect(f.tl);f.tl.connect(f.th);f.th.connect(f.out);
+  f.o1=c.createOscillator();f.o1.frequency.value=.55;f.g1=c.createGain();f.g1.gain.value=0;f.o1.connect(f.g1);f.g1.connect(f.wd.delayTime);
+  f.o2=c.createOscillator();f.o2.frequency.value=6.3;f.g2=c.createGain();f.g2.gain.value=0;f.o2.connect(f.g2);f.g2.connect(f.wd.delayTime);
+  f.o1.start(0);f.o2.start(0);
+  buildSlot(f,0);buildSlot(f,1);fxMaster(f);return f}
+function buildSlot(f,i){const c=f.c,st=FXST.s[i],inp=i?f.bIn:f.aIn,old=f.slots[i];
+  try{inp.disconnect()}catch(e){}
+  if(old)old.nodes.forEach(n=>{try{n.disconnect()}catch(e){}try{if(n.stop)n.stop()}catch(e){}});
+  const o={type:st.type,nodes:[]};
+  if(st.type==='reverb'){o.cv=c.createConvolver();o.cv.buffer=irBuf(c,st.p1);o.lp=c.createBiquadFilter();o.lp.type='lowpass';inp.connect(o.cv);o.cv.connect(o.lp);o.lp.connect(f.ret[i]);o.nodes=[o.cv,o.lp];o.size=st.p1}
+  else if(st.type==='delay'){o.d=c.createDelay(2);o.fb=c.createGain();o.lp=c.createBiquadFilter();o.lp.type='lowpass';o.lp.frequency.value=4500;inp.connect(o.d);o.d.connect(o.lp);o.lp.connect(o.fb);o.fb.connect(o.d);o.lp.connect(f.ret[i]);o.nodes=[o.d,o.fb,o.lp]}
+  else if(st.type==='phaser'){o.ap=[0,1,2,3].map(()=>{const a=c.createBiquadFilter();a.type='allpass';a.Q.value=.7;a.frequency.value=700;return a});o.lfo=c.createOscillator();o.lg=c.createGain();o.lfo.connect(o.lg);o.ap.forEach(a=>o.lg.connect(a.frequency));let p=inp;o.ap.forEach(a=>{p.connect(a);p=a});p.connect(f.ret[i]);o.lfo.start(0);o.nodes=[...o.ap,o.lfo,o.lg]}
+  f.slots[i]=o;fxSlot(f,i)}
+function fxSlot(f,i){const c=f.c,st=FXST.s[i],o=f.slots[i];
+  PV(c,f.ret[i].gain,st.type==='off'?0:st.ret*1.4);
+  if(o.type==='reverb')PV(c,o.lp.frequency,1500*Math.pow(8,st.p2));
+  else if(o.type==='delay'){PV(c,o.d.delayTime,.05+st.p1*1.15);PV(c,o.fb.gain,st.p2*.85)}
+  else if(o.type==='phaser'){PV(c,o.lfo.frequency,.05+st.p1*2);PV(c,o.lg.gain,150+st.p2*1200);o.ap.forEach(a=>PV(c,a.frequency,300+st.p2*700))}}
+function fxMaster(f){const c=f.c,m=FXST.m,k=1+m.drive*10+m.tape*3;
+  f.sh.curve=(m.drive+m.tape)>.001?satCurve(k):null;
+  PV(c,f.tl.gain,m.tape*3);PV(c,f.th.gain,-m.tape*5);
+  PV(c,f.wd.delayTime,m.wow>0?.006:0);PV(c,f.g1.gain,m.wow*.0025);PV(c,f.g2.gain,m.wow*.0004)}
+function liveFx(){FX=buildFx(ctx);FX.out.connect(mGain)}
+if(ctx){mGain=ctx.createGain();mGain.connect(ctx.destination);liveFx()}
 
 /* storage: a tape is the whole project, audio and settings */
 let idb=null,tapeId=null,tapeName='Tape 1',tapes=[];
@@ -283,11 +341,11 @@ const put=(k,v)=>{if(!idb)return;try{idb.transaction('kv','readwrite').objectSto
 const del=k=>{if(!idb)return;try{idb.transaction('kv','readwrite').objectStore('kv').delete(k)}catch(e){}};
 const get=k=>new Promise(r=>{if(!idb)return r(undefined);try{const q=idb.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined)}catch(e){r(undefined)}});
 let sT=null;
-const metaObj=()=>({name:tapeName,master,zeroPos,bpm:+$('#bpm').value,count:$('#count').value,click:$('#click').checked,pre:+$('#pre').value,prebeep:$('#prebeep').checked,tracks:T.map(t=>({name:t.name,trim:t.trim,hi:t.hi,lo:t.lo,pan:t.pan,fader:t.fader,mute:t.mute,solo:t.solo,input:t.input,hpf:t.hpf,comp:t.comp,loop:t.loop,sp:t.sp,ls:t.ls,le:t.le,mf:t.mf,mg:t.mg,lc:t.lc,sa:t.sa,sb:t.sb}))});
+const metaObj=()=>({name:tapeName,master,zeroPos,bpm:+$('#bpm').value,count:$('#count').value,click:$('#click').checked,pre:+$('#pre').value,prebeep:$('#prebeep').checked,fx:FXST,tracks:T.map(t=>({name:t.name,trim:t.trim,hi:t.hi,lo:t.lo,pan:t.pan,fader:t.fader,mute:t.mute,solo:t.solo,input:t.input,hpf:t.hpf,comp:t.comp,loop:t.loop,sp:t.sp,ls:t.ls,le:t.le,mf:t.mf,mg:t.mg,lc:t.lc,sa:t.sa,sb:t.sb}))});
 function saveMeta(){clearTimeout(sT);sT=setTimeout(()=>{if(!tapeId)return;put('meta:'+tapeId,metaObj());const info={id:tapeId,name:tapeName,updated:Date.now(),len:tapeEnd()},e=tapes.find(x=>x.id===tapeId);if(e)Object.assign(e,info);else tapes.push(info);put('tapes',tapes);put('last',tapeId);renderLib()},300)}
 const saveBuf=t=>{put('buf:'+tapeId+':'+t.id,t.buf?{sr:SR,d:t.buf}:null);saveMeta()};
-function applyMeta(m){master=m.master??.75;zeroPos=m.zeroPos||0;if(m.bpm)$('#bpm').value=m.bpm;if(m.count!=null)$('#count').value='0';$('#click').checked=!!m.click;$('#pre').value=String(m.pre||0);$('#prebeep').checked=m.prebeep!==false;(m.tracks||[]).forEach((x,i)=>{if(T[i])Object.assign(T[i],x)});if(mGain)mGain.gain.value=fGain(master)}
-function clearDeck(){if(playing)stop();T.forEach((t,i)=>Object.assign(t,fresh(i)));master=.75;zeroPos=0;pos=0;lastTake=null;mixBlob=null;$('#notes').innerHTML='';$('#out').innerHTML='';$('#demoNote').hidden=true;if(mGain)mGain.gain.value=fGain(master)}
+function applyMeta(m){master=m.master??.75;zeroPos=m.zeroPos||0;if(m.bpm)$('#bpm').value=m.bpm;if(m.count!=null)$('#count').value='0';$('#click').checked=!!m.click;FXST=m.fx?JSON.parse(JSON.stringify(m.fx)):fxDef();fxAll();$('#pre').value=String(m.pre||0);$('#prebeep').checked=m.prebeep!==false;(m.tracks||[]).forEach((x,i)=>{if(T[i])Object.assign(T[i],x)});if(mGain)mGain.gain.value=fGain(master)}
+function clearDeck(){if(playing)stop();FXST=fxDef();fxAll();T.forEach((t,i)=>Object.assign(t,fresh(i)));master=.75;zeroPos=0;pos=0;lastTake=null;mixBlob=null;$('#notes').innerHTML='';$('#out').innerHTML='<p>Make a mix above, then save the master here.</p>';$('#demoNote').hidden=true;if(mGain)mGain.gain.value=fGain(master)}
 async function loadTape(id){
   clearDeck();tapeId=id;const m=await get('meta:'+id);tapeName=(m&&m.name)||'Tape';if(m)applyMeta(m);
   for(const t of T){const b=await get('buf:'+id+':'+t.id);if(b&&b.d)t.buf=resample(b.d,b.sr)}
@@ -309,7 +367,7 @@ const spRate=p=>Math.pow(2,p<0?2*p:p);
 const rate=t=>spRate(t.sp||0);
 const hpF=t=>Math.max(t.hpf||10,t.lc?80:10);
 function lpts(t){const d=t.buf?t.buf.length/SR:0;let a=clamp(t.ls||0,0,d),b=t.le>0?clamp(t.le,0,d):d;if(b-a<.05){a=0;b=d}return[a,b]}
-function chain(c,t,dest,at,off){
+function chain(c,t,dest,at,off,fx){
   const src=c.createBufferSource();src.playbackRate.value=rate(t);const dur=t.buf.length/SR,[l0,l1]=lpts(t);if(t.loop){src.loop=true;src.loopStart=l0;src.loopEnd=l1}
   let bo=off*rate(t);if(t.loop)bo=l0+bo%(l1-l0);
   if(c===ctx){if(!t.ab){t.ab=c.createBuffer(1,t.buf.length,SR);t.ab.getChannelData(0).set(t.buf)}src.buffer=t.ab}
@@ -323,11 +381,12 @@ function chain(c,t,dest,at,off){
   const g=c.createGain();g.gain.value=audible(t)?fGain(t.fader):0;
   const p=c.createStereoPanner();p.pan.value=t.pan;
   src.connect(tr);tr.connect(hp);n.connect(lo);lo.connect(mid);mid.connect(hi);hi.connect(g);g.connect(p);p.connect(dest);
+  let sA=null,sB=null;if(fx){sA=c.createGain();sA.gain.value=sendG(t.sa);sB=c.createGain();sB.gain.value=sendG(t.sb);p.connect(sA);p.connect(sB);sA.connect(fx.aIn);sB.connect(fx.bIn)}
   let an=null;if(c===ctx){an=c.createAnalyser();an.fftSize=2048;g.connect(an)}
   src.start(at,bo);
-  return {t,src,tr,hp,lo,mid,hi,g,p,an};
+  return {t,src,tr,hp,lo,mid,hi,g,p,an,sA,sB};
 }
-function upd(t){const n=live.find(x=>x.t===t);if(!n)return;const k=ctx.currentTime;n.tr.gain.setTargetAtTime(dbToG(t.trim),k,.02);n.lo.gain.setTargetAtTime(t.lo,k,.02);n.hi.gain.setTargetAtTime(t.hi,k,.02);n.p.pan.setTargetAtTime(t.pan,k,.02);n.g.gain.setTargetAtTime(audible(t)?fGain(t.fader):0,k,.02);n.src.playbackRate.setTargetAtTime(rate(t),k,.03);n.mid.frequency.setTargetAtTime(t.mf||1000,k,.02);n.mid.gain.setTargetAtTime(t.mg||0,k,.02);n.hp.frequency.setTargetAtTime(hpF(t),k,.02);n.src.loop=!!t.loop;if(t.loop){const[a,b]=lpts(t);n.src.loopStart=a;n.src.loopEnd=b}}
+function upd(t){const n=live.find(x=>x.t===t);if(!n)return;const k=ctx.currentTime;n.tr.gain.setTargetAtTime(dbToG(t.trim),k,.02);n.lo.gain.setTargetAtTime(t.lo,k,.02);n.hi.gain.setTargetAtTime(t.hi,k,.02);n.p.pan.setTargetAtTime(t.pan,k,.02);n.g.gain.setTargetAtTime(audible(t)?fGain(t.fader):0,k,.02);n.src.playbackRate.setTargetAtTime(rate(t),k,.03);if(n.sA){n.sA.gain.setTargetAtTime(sendG(t.sa),k,.02);n.sB.gain.setTargetAtTime(sendG(t.sb),k,.02)}n.mid.frequency.setTargetAtTime(t.mf||1000,k,.02);n.mid.gain.setTargetAtTime(t.mg||0,k,.02);n.hp.frequency.setTargetAtTime(hpF(t),k,.02);n.src.loop=!!t.loop;if(t.loop){const[a,b]=lpts(t);n.src.loopStart=a;n.src.loopEnd=b}}
 const updAll=()=>T.forEach(upd);
 
 /* transport */
@@ -335,7 +394,7 @@ let staleCtx=false;
 function rebuildCtx(){
   try{ctx&&ctx.close()}catch(e){}
   try{ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:SR})}catch(e){try{ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(x){ctx=null;return}}
-  mGain=ctx.createGain();mGain.gain.value=fGain(master);mGain.connect(ctx.destination);
+  mGain=ctx.createGain();mGain.gain.value=fGain(master);mGain.connect(ctx.destination);liveFx();
   T.forEach(t=>t.ab=null);window.__wk=0;live=[];staleCtx=false;
 }
 const wake=async()=>{
@@ -374,7 +433,7 @@ const tapeEnd=()=>Math.max(0,...T.map(t=>t.buf?t.buf.length/SR/rate(t):0));
 const anyLoop=()=>T.some(t=>t.buf&&t.loop&&audible(t));
 function startPlay(at){
   live=[];P0=pos;T0=at;
-  T.forEach(t=>{if(t.buf&&!(recording&&t.rec)&&(t.loop||P0*rate(t)<t.buf.length/SR))live.push(chain(ctx,t,mGain,T0,P0))});
+  T.forEach(t=>{if(t.buf&&!(recording&&t.rec)&&(t.loop||P0*rate(t)<t.buf.length/SR))live.push(chain(ctx,t,FX.sum,T0,P0,FX))});
   playing=true;beatK=Math.ceil(P0/beatLen()-1e-6);
   $('#kPlay').classList.add('dn');
 }
@@ -520,7 +579,7 @@ document.addEventListener('keydown',e=>{
 $('#strips').addEventListener('click',async e=>{
   const pb=e.target.closest('[data-p]');if(pb){const t=T[+pb.closest('.ch').dataset.i];t.km=pb.dataset.p;render();const kn=document.querySelector(`.ch[data-i="${t.id}"] .knob`);if(kn){kn.classList.add('lit');kn._ft=setTimeout(()=>{if(!(drag&&drag.el===kn))kn.classList.remove('lit')},900)}return}
   const b=e.target.closest('[data-a]');if(!b)return;const t=T[+b.closest('.ch').dataset.i],a=b.dataset.a;
-  if(a==='rec'){if(recording)return;t.rec=!t.rec;b.setAttribute('aria-pressed',t.rec);if(t.rec)await openInput()}
+  if(a==='rec'){if(recording)return;if(mixRec)return say('Track recording is locked while you record a mix.');t.rec=!t.rec;b.setAttribute('aria-pressed',t.rec);if(t.rec)await openInput()}
   else if(a==='mute'){t.mute=!t.mute;b.setAttribute('aria-pressed',t.mute);updAll();saveMeta()}
   else if(a==='solo'){t.solo=!t.solo;b.setAttribute('aria-pressed',t.solo);updAll();saveMeta()}
   else if(a==='loop'){t.loop=!t.loop;b.setAttribute('aria-pressed',t.loop);upd(t);saveMeta();say((t.name||'Track '+(t.id+1))+(t.loop?' loops. Its next take sets the loop length.':' plays straight through.'))}
@@ -578,7 +637,7 @@ function engineer(){
 async function render2(lv){
   const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;let len,feed,mgv;
   if(lv){len=lv.L.length;mgv=1;feed=(c,sum)=>{const b=c.createBuffer(2,len,SR);b.getChannelData(0).set(lv.L);b.getChannelData(1).set(lv.R);const x=c.createBufferSource();x.buffer=b;x.connect(sum);x.start(0)}}
-  else{const L=T.filter(t=>t.buf&&audible(t));if(!L.length)return null;len=Math.round((tapeEnd()+.5)*SR);mgv=fGain(master);feed=(c,sum)=>L.forEach(t=>chain(c,t,sum,0,0))}
+  else{const L=T.filter(t=>t.buf&&audible(t));if(!L.length)return null;len=Math.round((tapeEnd()+3)*SR);mgv=fGain(master);feed=(c,sum)=>{const fx=buildFx(c);fx.out.connect(sum);L.forEach(t=>chain(c,t,fx.sum,0,0,fx))}}
   const run=async(mk,lim)=>{const c=new O(2,len,SR),sum=c.createGain();feed(c,sum);
     const mg=c.createGain();mg.gain.value=mgv;
     const bus=c.createDynamicsCompressor();bus.threshold.value=-16;bus.ratio.value=2;bus.knee.value=6;bus.attack.value=.02;bus.release.value=.25;
@@ -646,9 +705,9 @@ async function liveMix(){
   mGain.connect(n);n.connect(z);z.connect(ctx.destination);
   const ch=[];n.port.onmessage=e=>ch.push(e.data);
   close('#mixs');pos=zeroPos;mixRec={n,z,ch,notes};n.port.postMessage('on');await play();
-  $('#kRec').classList.add('dn');say('Mixing live. Play the faders. Press STOP to finish.');
+  $('#kRec').classList.add('dn');$('#mixbar').hidden=false;$('.menu').hidden=true;say('Every fader, mute, pan and speed move goes into the mix.');
 }
-function endLive(){const m=mixRec;mixRec=null;$('#kRec').classList.remove('dn');m.n.port.postMessage('off');
+function endLive(){const m=mixRec;mixRec=null;$('#kRec').classList.remove('dn');$('#mixbar').hidden=true;$('.menu').hidden=false;m.n.port.postMessage('off');
   setTimeout(async()=>{try{mGain.disconnect(m.n)}catch(e){}
     const ch=m.ch.sort((a,b)=>a.f-b.f);if(!ch.length)return;const f0=ch[0].f,l=ch[ch.length-1],n=l.f+l.a.length-f0;
     if(n<SR*.5){say('That mix was too short to keep.');return}
@@ -669,7 +728,7 @@ function showMix(r,notes){
   $('#notes').innerHTML=notes.join('')+`<li><b>Master</b>: gentle bus compression, ${r.mk>=0?'raised':'brought down'} ${Math.abs(r.mk).toFixed(1)} dB to about ${Math.round(r.rms)} dB average, peaks held at ${r.pk.toFixed(1)} dB.</li>`;
   const u=wav24([r.a,r.b],r.a.length);mixBlob=u;mixLen=r.a.length;
   const name=(safe(tapeName)||'tAPE')+' master '+stamp()+'.wav',url=URL.createObjectURL(new Blob([u],{type:'audio/wav'}));
-  $('#out').innerHTML=`<audio controls src="${url}"></audio><div class="row"><a class="small go" href="${url}" download="${name}">SAVE MASTER</a><button class="small go" id="zipb">SAVE TAPE FILE</button>${navigator.canShare?'<button class="small" id="shb">SHARE MIX</button>':''}</div><p>The tape file is a zip with each track as recorded (24-bit, all starting at zero), the master, and every setting. Load it from Tapes on any device to carry on.</p>`;
+  $('#out').innerHTML=`<audio controls src="${url}"></audio><div class="row"><a class="small go" href="${url}" download="${name}">SAVE MASTER</a><button class="small go" id="zipb">EXPORT TAPE</button>${navigator.canShare?'<button class="small" id="shb">SHARE MIX</button>':''}</div><p>The tape file is a zip with each track as recorded (24-bit, all starting at zero), the master, and every setting. Load it from Tapes on any device to carry on.</p>`;
   $('#zipb').onclick=tapeZip;
   const sh=$('#shb');if(sh){const f=new File([u],name,{type:'audio/wav'});if(navigator.canShare({files:[f]}))sh.onclick=()=>navigator.share({files:[f]}).catch(()=>{});else sh.remove()}
 }
@@ -696,6 +755,23 @@ const tabFor={'#mixs':'#mixb','#sets':'#setb','#trks':'#trkb'};
 const tabSel=id=>{document.querySelectorAll('.tabs button').forEach(b=>b.removeAttribute('aria-current'));$(tabFor[id]||'#tRec').setAttribute('aria-current','page')};
 const open=id=>{$(id).classList.add('on');if(tabFor[id])tabSel(id)},close=id=>{$(id).classList.remove('on');if(tabFor[id])tabSel(null)};
 $('#tRec').onclick=()=>{['#mixs','#sets','#libs','#trks'].forEach(close);tabSel(null)};
+const fxLab={reverb:['SIZE','TONE'],delay:['TIME','REPEATS'],phaser:['RATE','DEPTH'],off:['—','—']};
+const pct=v=>Math.round(v*100);
+function fxTxt(t,k,v){if(t==='delay'&&k===1)return Math.round((.05+v*1.15)*1000)+' ms';if(t==='reverb'&&k===1)return(.4+v*3.6).toFixed(1)+' s';return pct(v)+''}
+function fxUi(){['A','B'].forEach((K,i)=>{const st=FXST.s[i],l=fxLab[st.type];$('#fx'+K+'t').value=st.type;$('#fx'+K+'1l').textContent=l[0];$('#fx'+K+'2l').textContent=l[1];
+  $('#fx'+K+'1').value=st.p1;$('#fx'+K+'2').value=st.p2;$('#fx'+K+'r').value=st.ret;$('#fx'+K+'1v').textContent=fxTxt(st.type,1,st.p1);$('#fx'+K+'2v').textContent=fxTxt(st.type,2,st.p2);$('#fx'+K+'rv').textContent=pct(st.ret);
+  ['1','2'].forEach(n=>$('#fx'+K+n).disabled=st.type==='off')});
+  ['tape','wow','drive'].forEach(k=>{$('#mx'+k).value=FXST.m[k];$('#mx'+k+'v').textContent=pct(FXST.m[k])})}
+function fxAll(){if(FX){buildSlot(FX,0);buildSlot(FX,1);fxMaster(FX)}fxUi()}
+['A','B'].forEach((K,i)=>{
+  $('#fx'+K+'t').onchange=e=>{FXST.s[i].type=e.target.value;if(FX)buildSlot(FX,i);fxUi();saveMeta()};
+  $('#fx'+K+'1').oninput=e=>{FXST.s[i].p1=+e.target.value;if(FX&&FXST.s[i].type!=='reverb')fxSlot(FX,i);fxUi();saveMeta()};
+  $('#fx'+K+'1').onchange=()=>{if(FX&&FXST.s[i].type==='reverb')buildSlot(FX,i)};
+  $('#fx'+K+'2').oninput=e=>{FXST.s[i].p2=+e.target.value;if(FX)fxSlot(FX,i);fxUi();saveMeta()};
+  $('#fx'+K+'r').oninput=e=>{FXST.s[i].ret=+e.target.value;if(FX)fxSlot(FX,i);fxUi();saveMeta()}});
+['tape','wow','drive'].forEach(k=>$('#mx'+k).oninput=e=>{FXST.m[k]=+e.target.value;if(FX)fxMaster(FX);fxUi();saveMeta()});
+$('#expt').onclick=()=>$('#savet').click();
+fxUi();
 let tSel=0,wvPk=null,wvFor=null,wvDrag=null,wvRaf=0;
 const mfHz=v=>Math.round(200*Math.pow(25,v)),hzMf=h=>Math.log((h||1000)/200)/Math.log(25);
 const hzTxt=h=>h>=1000?(h/1000).toFixed(h>=10000?0:1)+' kHz':h+' Hz';
@@ -732,8 +808,8 @@ $('#trplay').onclick=async()=>{if(playing)stop();else await play();trRender();wv
 $('#trmf').oninput=e=>{T[tSel].mf=mfHz(+e.target.value);upd(T[tSel]);trRender();saveMeta()};
 $('#trmg').oninput=e=>{T[tSel].mg=+e.target.value;upd(T[tSel]);trRender();saveMeta()};
 $('#trlc').onchange=e=>{T[tSel].lc=e.target.checked;upd(T[tSel]);saveMeta()};
-$('#trsa').oninput=e=>{T[tSel].sa=+e.target.value;trRender();saveMeta()};
-$('#trsb').oninput=e=>{T[tSel].sb=+e.target.value;trRender();saveMeta()};
+$('#trsa').oninput=e=>{T[tSel].sa=+e.target.value;upd(T[tSel]);trRender();saveMeta()};
+$('#trsb').oninput=e=>{T[tSel].sb=+e.target.value;upd(T[tSel]);trRender();saveMeta()};
 $('#trkb').onclick=()=>{['#mixs','#sets','#libs'].forEach(close);open('#trks');trRender();wvLoop()};$('#closetrk').onclick=()=>close('#trks');
 $('#mixb').onclick=()=>{['#sets','#libs','#trks'].forEach(close);open('#mixs')};$('#closemix').onclick=()=>close('#mixs');$('#runmix').onclick=runMix;$('#livemix').onclick=liveMix;
 $('#setb').onclick=()=>{['#mixs','#libs','#trks'].forEach(close);eraseList();open('#sets')};$('#closeset').onclick=()=>close('#sets');
