@@ -289,6 +289,7 @@ audio{width:100%;margin-top:10px}
   <p>A tape is a whole project: all eight tracks and every setting. Tapes save as you work. Export sends the whole tape to Files or wherever you share it; Load tape brings one in from a file.</p>
   <label style="display:grid;grid-template-columns:auto minmax(0,1fr)">On the deck <input type="text" id="tname" maxlength="40"></label>
   <div class="row"><button class="small go" id="newt">NEW TAPE</button><button class="small" id="copyt">SAVE A COPY</button><button class="small" id="savet">EXPORT TAPE</button><button class="small" id="loadt">LOAD TAPE</button></div>
+  <div class="row"><button class="small" id="demot">HEAR THE DEMO</button></div>
   <p id="demoNote" hidden>The demo tape is a generated song on tracks 1 to 4 so you can hear the deck. Start a new tape to record your own.</p>
   <ul class="lib" id="lib"></ul>
   <div class="row"><button class="small" id="closelib">CLOSE</button></div>
@@ -859,6 +860,7 @@ $('#lib').addEventListener('click',e=>{const l=e.target.closest('[data-l]'),d=e.
   else if(d)confirmBtn(d,'TAP TO DELETE',()=>deleteTape(d.dataset.d))});
 $('#tname').addEventListener('input',e=>{tapeName=e.target.value||'Untitled tape';$('#sub').textContent=tapeName;saveMeta()});
 $('#newt').onclick=()=>{newTape();close('#libs')};
+$('#demot').onclick=()=>{newTape('Demo tape');demo();$('#demoNote').hidden=false;close('#libs');say('Demo loaded. Press PLAY.')};
 $('#copyt').onclick=async()=>{if(!tapeId)return;const id='t'+Date.now().toString(36),base=tapeName.replace(/ copy( \d+)?$/,'');let nm=base+' copy',k=2;while(tapes.some(x=>x.name===nm))nm=base+' copy '+(k++);
   const m=metaObj();m.name=nm;await Promise.all(T.filter(t=>t.buf).map(t=>put('buf:'+id+':'+t.id,{sr:SR,d:t.buf.slice()})));await put('meta:'+id,m);
   tapes.push({id,name:nm,updated:Date.now()-1,len:tapeEnd()});await put('tapes',tapes);renderLib();say('Saved a copy called '+nm+'. You are still on '+tapeName+'.')};
@@ -895,7 +897,7 @@ function loop(){
   idb=await openDB();
   tapes=(await get('tapes'))||[];const last=await get('last');
   if(tapes.length)await loadTape(tapes.some(x=>x.id===last)?last:tapes[0].id);
-  else{newTape('Demo tape');demo();$('#demoNote').hidden=false;say('')}
+  else{newTape('My first tape');say('Tap REC on a track, then the big REC to record.')}
   showLat();render();renderLib();loop();
 })();
 }
