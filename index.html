@@ -366,11 +366,16 @@ const audible=t=>!t.mute&&(!anySolo()||t.solo);
 const spRate=p=>Math.pow(2,p<0?2*p:p);
 const rate=t=>spRate(t.sp||0);
 const hpF=t=>Math.max(t.hpf||10,t.lc?80:10);
+const loopKey=t=>{const[a,b]=lpts(t);return a.toFixed(4)+':'+b.toFixed(4)+':'+t.buf.length};
+function loopData(t){const k=loopKey(t);if(t.lbk===k&&t.lb&&t.lbs===t.buf)return t.lb;const[a,b]=lpts(t),i0=Math.round(a*SR),i1=Math.round(b*SR),o=t.buf.slice(i0,i1),F=Math.min(Math.round(.004*SR),o.length>>2);
+  for(let i=0;i<F;i++){const w=Math.sin(i/F*Math.PI/2);o[i]*=w;o[o.length-1-i]*=w}t.lb=o;t.lbk=k;t.lbs=t.buf;return o}
+let swT={};function swapTrack(t){if(!playing)return;const i=live.findIndex(x=>x.t===t);if(i<0)return;const old=live[i],at=ctx.currentTime+.03,nn=chain(ctx,t,FX.sum,at,P0+(at-T0),FX);
+  old.g.gain.setTargetAtTime(0,at,.004);try{old.src.stop(at+.03)}catch(e){}setTimeout(()=>{try{old.p.disconnect()}catch(e){}},300);live[i]=nn}
 function lpts(t){const d=t.buf?t.buf.length/SR:0;let a=clamp(t.ls||0,0,d),b=t.le>0?clamp(t.le,0,d):d;if(b-a<.05){a=0;b=d}return[a,b]}
 function chain(c,t,dest,at,off,fx){
-  const src=c.createBufferSource();src.playbackRate.value=rate(t);const dur=t.buf.length/SR,[l0,l1]=lpts(t);if(t.loop){src.loop=true;src.loopStart=l0;src.loopEnd=l1}
-  let bo=off*rate(t);if(t.loop)bo=l0+bo%(l1-l0);
-  if(c===ctx){if(!t.ab){t.ab=c.createBuffer(1,t.buf.length,SR);t.ab.getChannelData(0).set(t.buf)}src.buffer=t.ab}
+  const src=c.createBufferSource();src.playbackRate.value=rate(t);let bo=off*rate(t),lk=null;
+  if(t.loop){const lb=loopData(t),b=c.createBuffer(1,lb.length,SR);b.getChannelData(0).set(lb);src.buffer=b;src.loop=true;src.loopStart=0;src.loopEnd=lb.length/SR;bo=bo%(lb.length/SR);lk=loopKey(t)}
+  else if(c===ctx){if(!t.ab){t.ab=c.createBuffer(1,t.buf.length,SR);t.ab.getChannelData(0).set(t.buf)}src.buffer=t.ab}
   else{const b=c.createBuffer(1,t.buf.length,SR);b.getChannelData(0).set(t.buf);src.buffer=b}
   const tr=c.createGain();tr.gain.value=dbToG(t.trim);
   const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=hpF(t);hp.Q.value=.7;
@@ -384,9 +389,9 @@ function chain(c,t,dest,at,off,fx){
   let sA=null,sB=null;if(fx){sA=c.createGain();sA.gain.value=sendG(t.sa);sB=c.createGain();sB.gain.value=sendG(t.sb);p.connect(sA);p.connect(sB);sA.connect(fx.aIn);sB.connect(fx.bIn)}
   let an=null;if(c===ctx){an=c.createAnalyser();an.fftSize=2048;g.connect(an)}
   src.start(at,bo);
-  return {t,src,tr,hp,lo,mid,hi,g,p,an,sA,sB};
+  return {t,src,tr,hp,lo,mid,hi,g,p,an,sA,sB,lk};
 }
-function upd(t){const n=live.find(x=>x.t===t);if(!n)return;const k=ctx.currentTime;n.tr.gain.setTargetAtTime(dbToG(t.trim),k,.02);n.lo.gain.setTargetAtTime(t.lo,k,.02);n.hi.gain.setTargetAtTime(t.hi,k,.02);n.p.pan.setTargetAtTime(t.pan,k,.02);n.g.gain.setTargetAtTime(audible(t)?fGain(t.fader):0,k,.02);n.src.playbackRate.setTargetAtTime(rate(t),k,.03);if(n.sA){n.sA.gain.setTargetAtTime(sendG(t.sa),k,.02);n.sB.gain.setTargetAtTime(sendG(t.sb),k,.02)}n.mid.frequency.setTargetAtTime(t.mf||1000,k,.02);n.mid.gain.setTargetAtTime(t.mg||0,k,.02);n.hp.frequency.setTargetAtTime(hpF(t),k,.02);n.src.loop=!!t.loop;if(t.loop){const[a,b]=lpts(t);n.src.loopStart=a;n.src.loopEnd=b}}
+function upd(t){const n=live.find(x=>x.t===t);if(!n)return;const k=ctx.currentTime;n.tr.gain.setTargetAtTime(dbToG(t.trim),k,.02);n.lo.gain.setTargetAtTime(t.lo,k,.02);n.hi.gain.setTargetAtTime(t.hi,k,.02);n.p.pan.setTargetAtTime(t.pan,k,.02);n.g.gain.setTargetAtTime(audible(t)?fGain(t.fader):0,k,.02);n.src.playbackRate.setTargetAtTime(rate(t),k,.03);if(n.sA){n.sA.gain.setTargetAtTime(sendG(t.sa),k,.02);n.sB.gain.setTargetAtTime(sendG(t.sb),k,.02)}n.mid.frequency.setTargetAtTime(t.mf||1000,k,.02);n.mid.gain.setTargetAtTime(t.mg||0,k,.02);n.hp.frequency.setTargetAtTime(hpF(t),k,.02);if((t.loop?loopKey(t):null)!==n.lk){clearTimeout(swT[t.id]);swT[t.id]=setTimeout(()=>swapTrack(t),90)}}
 const updAll=()=>T.forEach(upd);
 
 /* transport */
