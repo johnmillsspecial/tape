@@ -82,7 +82,7 @@ button,input,select{font:inherit;color:inherit}
 .bt.s[aria-pressed=true]{background:var(--g);color:#0d2416}
 .fd{position:relative;width:44px;flex:1 1 auto;min-height:60px;touch-action:none;cursor:ns-resize}
 .fd .slot{position:absolute;left:50%;top:8px;bottom:8px;width:4px;margin-left:-2px;background:#0c0c0d;border-radius:2px}
-.fd .cap{position:absolute;left:5px;right:5px;height:24px;margin-top:-12px;border-radius:3px;background:#d9d8d3;top:var(--y,25%)}
+.fd .cap{position:absolute;left:5px;right:5px;height:24px;margin-top:-12px;border-radius:3px;background:#d9d8d3;top:clamp(12px,var(--y,25%),calc(100% - 12px))}
 .fd .cap::after{content:"";position:absolute;left:4px;right:4px;top:50%;height:2px;margin-top:-1px;background:#1b1b1b}
 .ticks{position:absolute;left:0;right:-18px;top:8px;bottom:8px;pointer-events:none}
 .ticks span{position:absolute;right:0;font:600 10px/1 "Barlow Condensed",sans-serif;color:var(--dim);transform:translateY(-50%)}
@@ -669,7 +669,7 @@ const open=id=>{$(id).classList.add('on');if(tabFor[id])tabSel(id)},close=id=>{$
 $('#tRec').onclick=()=>{['#mixs','#sets','#libs'].forEach(close);tabSel(null)};
 $('#mixb').onclick=()=>open('#mixs');$('#closemix').onclick=()=>close('#mixs');$('#runmix').onclick=runMix;$('#livemix').onclick=liveMix;
 $('#setb').onclick=()=>{eraseList();open('#sets')};$('#closeset').onclick=()=>close('#sets');
-document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('on')}));
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)close('#'+s.id)}));
 $('#cal').onclick=calibrate;
 $('#syncgo').onclick=async()=>{close('#syncs');await calibrate()};
 $('#synclater').onclick=()=>{close('#syncs');say('Sound check skipped for now. It is in Setup when you want it.')};
