@@ -901,6 +901,7 @@ function loop(){
   requestAnimationFrame(loop);
 }
 
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
   idb=await openDB();
   tapes=(await get('tapes'))||[];const last=await get('last');
