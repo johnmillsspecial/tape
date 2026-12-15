@@ -523,10 +523,13 @@ async function openInput(){
 function latency(){let l;if(calib!==null)l=calib;else{const s=mic&&mic.getAudioTracks()[0].getSettings?mic.getAudioTracks()[0].getSettings():{};l=(ctx.baseLatency||0)+(ctx.outputLatency||0)+(s.latency||0)}return l+nudge/1000}
 function showLat(){$('#latv').textContent=calib!==null?'checked':(mic?'not checked yet':'checked when you first record')}
 
+let punching=false;
 async function record(){
   if(recording||mixRec)return;
   recSet=T.filter(t=>t.rec);
   if(!recSet.length)return say('Press REC on a channel first, then the REC key.');
+  if(playing&&recSet.every(t=>!t.loop)){if(!await openInput())return;chunks=[];capNode.port.postMessage('on');recording=true;punching=true;recLat=latency();$('#kRec').classList.add('dn');
+    say('Punched in on '+recSet.map(t=>t.name||('track '+(t.id+1))).join(' and ')+'. Press REC again to punch out.');return}
   if(!await openInput())return;
   if(playing)stop();
   const b=1,cb=+($('#pre').value||0),now=ctx.currentTime+.12;
@@ -538,7 +541,7 @@ async function record(){
   say('Recording on '+recSet.map(t=>t.name||('track '+(t.id+1))).join(' and '));
 }
 function endRec(){
-  const set=recSet,Ps=P0,Ts=T0,lat=recLat;
+  punching=false;const set=recSet,Ps=P0,Ts=T0,lat=recLat;
   capNode.port.postMessage('off');recording=false;$('#kRec').classList.remove('dn');
   setTimeout(()=>{
     const ch=chunks.slice().sort((a,b)=>a.f-b.f);chunks=[];
@@ -548,7 +551,8 @@ function endRec(){
     lastTake=[];
     set.forEach(t=>{
       const old=t.buf,lp=!!t.loop,off=lp?base:0,out=new Float32Array(lp?end-base:Math.max(old?old.length:0,end));if(old&&!lp)out.set(old);
-      ch.forEach(c=>{const d=t.input===1&&c.b?c.b:c.a;for(let j=0;j<d.length;j++){const i=base+c.f+j-sF;if(i>=base)out[i-off]=d[j]}});
+      let p0=-1,p1=-1;ch.forEach(c=>{const d=t.input===1&&c.b?c.b:c.a;for(let j=0;j<d.length;j++){const i=base+c.f+j-sF;if(i>=base){out[i-off]=d[j];if(p0<0)p0=i-off;p1=i-off}}});
+      if(old&&!lp&&p0>=0){const F=Math.round(.005*SR);for(let k=0;k<F;k++){const w=k/F,a=p0+k,b=p1-k;if(a<old.length)out[a]=old[a]*(1-w)+out[a]*w;if(b>=0&&b<old.length&&b>p0+F)out[b]=old[b]*(1-w)+out[b]*w}}
       lastTake.push({t,prev:old});t.buf=out;t.ab=null;t.ls=0;t.le=0;saveBuf(t);
     });
     mixBlob=null;render();say('');showKB(set);releaseMic();
@@ -644,7 +648,7 @@ function windKey(el,dir){
 windKey($('#kRew'),-1);windKey($('#kFf'),1);
 $('#kStop').onclick=()=>{stop();say('')};
 $('#kPlay').onclick=()=>{hideKB();play()};
-$('#kRec').onclick=()=>{hideKB();recording?stop():record()};
+$('#kRec').onclick=()=>{hideKB();if(recording&&punching){punching=false;endRec()}else recording?stop():record()};
 $('#reset').onclick=()=>{zeroPos=curPos();saveMeta();say('Counter set to zero here. Tap REW to come back to this point.')};
 
 /* counter */
