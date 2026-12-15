@@ -274,6 +274,8 @@ audio{width:100%;margin-top:10px}
   <hr>
   <label>Mic level <select id="miclvl"><option value="0">Low, for loud sources</option><option value="8" selected>Normal</option><option value="16">High</option><option value="24">Very high, for quiet voices</option></select></label>
   <label><input type="checkbox" id="prenew"> Count-in on for new tapes</label>
+  <label><input type="checkbox" id="hearin"> Hear the input in headphones</label>
+  <p>For interfaces without a direct monitor switch, like the iRig Pro I/O. Arm a track with IN to hear it, with a small delay. Never used with the phone's own mic.</p>
   <label><input type="checkbox" id="awake" checked> Keep the screen awake while tAPE is open</label>
   <div class="row"><button class="small" id="closeset">BACK TO RECORD</button></div>
 </div></div>
@@ -433,6 +435,8 @@ const micDb=()=>+($('#miclvl').value||8);
 try{const m=localStorage.getItem('tape-miclvl');if(m!==null)$('#miclvl').value=m}catch(e){}
 $('#miclvl').onchange=e=>{try{localStorage.setItem('tape-miclvl',e.target.value)}catch(x){}if(srcMic&&inBoost&&ctx)inBoost.gain.setTargetAtTime(dbToG(micDb()),ctx.currentTime,.05);say('Mic level: '+e.target.selectedOptions[0].textContent.split(',')[0]+'. Watch the meter: green and amber are good, red is too hot.')};
 try{$('#prenew').checked=localStorage.getItem('tape-prenew')==='1'}catch(e){}
+try{$('#hearin').checked=localStorage.getItem('tape-hearin')==='1'}catch(e){}
+$('#hearin').onchange=async e=>{try{localStorage.setItem('tape-hearin',e.target.checked?'1':'0')}catch(x){}setMon();if(e.target.checked&&T.some(t=>t.rec))await openInput()};
 $('#prenew').onchange=e=>{try{localStorage.setItem('tape-prenew',e.target.checked?'1':'0')}catch(x){}};
 $('#pre').onchange=e=>{if(+e.target.value)try{localStorage.setItem('tape-prelen',e.target.value)}catch(x){}saveMeta()};
 $('#prebeep').onchange=()=>saveMeta();
@@ -465,7 +469,7 @@ function stop(){
   cBeats=0;$('#ov').classList.remove('on');
 }
 function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
-function releaseMic(){if(!mic||recording)return;const a=syncAsked;closeInput();syncAsked=a;setSession('playback')}
+function releaseMic(){if(!mic||recording)return;if(hearOn())return;const a=syncAsked;closeInput();syncAsked=a;setSession('playback')}
 async function play(){if(!ctx)return say('Audio is not available in this browser.');releaseMic();await wake();if(playing)return;startPlay(ctx.currentTime+.06)}
 function tick(at,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1600:1100;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.5,at+.002);g.gain.exponentialRampToValueAtTime(.0001,at+.05);o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+.06)}
 
@@ -474,6 +478,9 @@ const WK=`class C extends AudioWorkletProcessor{constructor(){super();this.on=fa
 flush(){this.port.postMessage({f:this.f,a:this.a.slice(0,this.n),b:this.two?this.b.slice(0,this.n):null});this.n=0}
 process(i){const x=i[0];if(this.on&&x&&x[0]){if(this.n===0)this.f=currentFrame;this.two=x.length>1;this.a.set(x[0],this.n);if(this.two)this.b.set(x[1],this.n);this.n+=x[0].length;if(this.n>=2048)this.flush()}return true}}
 registerProcessor('cap',C)`;
+let monG=null;
+const hearOn=()=>{try{return localStorage.getItem('tape-hearin')==='1'&&!srcMic}catch(e){return false}};
+function setMon(){if(monG)monG.gain.setTargetAtTime(hearOn()?1:0,ctx.currentTime,.02)}
 async function openInput(){
   if(capNode)return true;setSession('play-and-record');await wake();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!ctx||!ctx.audioWorklet){say('Recording is blocked here. Open the deck at its own https address.');return false}
@@ -487,8 +494,9 @@ async function openInput(){
     const z=ctx.createGain();z.gain.value=0;inLim.connect(capNode);capNode.connect(z);z.connect(ctx.destination);
     const sp=ctx.createChannelSplitter(2);inLim.connect(sp);
     inAn=[0,1].map(k=>{const a=ctx.createAnalyser();a.fftSize=2048;sp.connect(a,k);return a});
+    monG=ctx.createGain();sp.connect(monG,0);monG.connect(ctx.destination);setMon();
     capNode.port.onmessage=e=>chunks.push(e.data);
-    devKey=mic.getAudioTracks()[0].label||'default';{const iface=/scarlett|focusrite|usb|interface|audient|motu|presonus|steinberg|universal audio|zoom|behringer|apogee|tascam|roland|m-audio|irig|ik multimedia|line 6|shure|rode|blue|apogee|positive grid|boss/i.test(devKey);srcMic=!iface&&(/iphone|ipad|built-in|internal|macbook|microphone array/i.test(devKey)||nIn<2)}T.forEach(t=>{if(srcMic)t.input=0});if(srcMic){inBoost.gain.value=dbToG(micDb());inLim.threshold.value=-6;inLim.ratio.value=20}else{inBoost.gain.value=1;inLim.threshold.value=0;inLim.ratio.value=1}render();listInputs();calib=null;try{const c=localStorage.getItem(calKey());if(c!==null)calib=+c}catch(e){}
+    devKey=mic.getAudioTracks()[0].label||'default';{const iface=/scarlett|focusrite|usb|interface|audient|motu|presonus|steinberg|universal audio|zoom|behringer|apogee|tascam|roland|m-audio|irig|ik multimedia|line 6|shure|rode|blue|apogee|positive grid|boss/i.test(devKey);srcMic=!iface&&(/iphone|ipad|built-in|internal|macbook|microphone array/i.test(devKey)||nIn<2)}T.forEach(t=>{if(srcMic)t.input=0});setMon();if(srcMic){inBoost.gain.value=dbToG(micDb());inLim.threshold.value=-6;inLim.ratio.value=20}else{inBoost.gain.value=1;inLim.threshold.value=0;inLim.ratio.value=1}render();listInputs();calib=null;try{const c=localStorage.getItem(calKey());if(c!==null)calib=+c}catch(e){}
     showLat();say(nIn>1?'Two inputs found.':'One input found.');
     if(calib===null&&!syncAsked){syncAsked=true;setTimeout(()=>open('#syncs'),50)}
     return true;
@@ -836,7 +844,7 @@ document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if
 $('#cal').onclick=calibrate;
 $('#syncgo').onclick=async()=>{close('#syncs');await calibrate()};
 $('#synclater').onclick=()=>{close('#syncs');say('Sound check skipped for now. It is in Setup when you want it.')};
-function closeInput(){if(mic)mic.getTracks().forEach(x=>x.stop());if(capNode)try{capNode.disconnect()}catch(e){}mic=null;capNode=null;inAn=[];syncAsked=false;calib=null;srcMic=false;showLat();render()}
+function closeInput(){if(monG)try{monG.disconnect()}catch(e){}monG=null;if(mic)mic.getTracks().forEach(x=>x.stop());if(capNode)try{capNode.disconnect()}catch(e){}mic=null;capNode=null;inAn=[];syncAsked=false;calib=null;srcMic=false;showLat();render()}
 async function listInputs(){try{const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='audioinput'&&x.deviceId!=='default'&&x.deviceId!=='communications');const sel=$('#insel');
   sel.innerHTML='<option value="">Default input</option>'+d.map((x,i)=>`<option value="${esc(x.deviceId)}">${esc(x.label||'Input '+(i+1))}</option>`).join('');sel.value=d.some(x=>x.deviceId===inPick)?inPick:''}catch(e){}}
 $('#insel').onchange=async e=>{if(recording)return;inPick=e.target.value;try{localStorage.setItem('tape-in',inPick)}catch(x){}closeInput();if(T.some(t=>t.rec))await openInput();say('Input changed.')};
