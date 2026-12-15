@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#141516">
 <title>tAPE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -170,9 +170,13 @@ audio{width:100%;margin-top:10px}
 @media(max-width:380px){.knob{width:36px;height:36px}.knob::after{height:11px;transform-origin:50% 14px}.wm{font-size:26px}.ctr{font-size:26px}}
 @media(max-height:720px){.small{min-height:38px}.menu{margin:4px 0 6px}.nm{min-height:28px;padding:4px 2px}.knob{width:34px;height:34px}.knob::after{height:10px;transform-origin:50% 13px}.bt{min-height:32px}.pb{min-height:24px}.ticks span:not(:nth-child(2)){display:none}.pgr{margin-top:4px}.pgr button{min-height:30px}.msg{min-height:16px;margin-top:2px}}
 @media(prefers-reduced-motion:reduce){#ov{background:#141516ee}}
+html,body{overscroll-behavior:none;touch-action:manipulation}
+#upright{display:none}
+@media (orientation:landscape) and (max-height:500px){#upright{display:flex;position:fixed;inset:0;z-index:50;background:#141516;color:#ecebe7;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;font:600 20px/1.3 Barlow,sans-serif}#upright small{font:400 14px Barlow,sans-serif;color:#a8a6a0}}
 </style>
 </head>
 <body>
+<div id="upright" role="alert">Turn the phone upright<small>tAPE plays on, it just needs the screen tall.</small></div>
 <div class="app">
   <header class="top">
     <div class="brand"><span class="wm">tAPE</span><button class="tn" id="plate" aria-label="Open tapes"><span id="sub">Tape</span> <span aria-hidden="true" style="color:var(--dim);font-size:13px">▾</span></button></div>
