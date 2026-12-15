@@ -254,8 +254,8 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
   <h3>3 · MASTER</h3>
   <div class="mrow"><span class="leg" style="font-size:13px">LEVEL</span><div class="fd h" id="mfd" role="slider" tabindex="0" aria-label="Master level"><div class="slot"></div><div class="cap"></div></div><span class="fdv" id="mfv">+0.0</span></div>
   <h3>4 · MAKE THE MIX</h3>
-  <div class="row"><button class="small rec" id="livemix" style="min-height:48px;font-size:16px">RECORD LIVE MIX</button><button class="small" id="runmix" style="min-height:48px;font-size:16px">BOUNCE</button></div>
-  <p>Live: plays from zero on the deck and keeps your moves. Bounce: mixes it as it sits.</p>
+  <div class="row"><button class="small rec" id="livemix" style="min-height:48px;font-size:16px">RECORD LIVE MIX</button><button class="small" id="runmix" style="min-height:48px;font-size:16px">BOUNCE</button><button class="small" id="b2t" style="min-height:48px;font-size:16px">BOUNCE TO TRACK</button></div>
+  <p>Live: plays from zero on the deck and keeps your moves. Bounce: mixes it as it sits. Bounce to track: puts what you hear onto an empty track of this tape and mutes the tracks it used. <span id="b2tn"></span></p>
   <ul class="notes" id="notes"></ul>
   <h3>5 · KEEP IT</h3>
   <h4 class="kh">THE MIX <span>the song, as audio</span></h4>
@@ -764,6 +764,13 @@ function endLive(){const m=mixRec;mixRec=null;$('#kRec').classList.remove('dn');
     open('#mixs');$('#out').innerHTML='<p>Finishing the master...</p>';$('#notes').innerHTML='';
     const r=await render2({L,R}).catch(()=>null);if(!r){$('#out').innerHTML='<p>The mix could not be finished.</p>';return}
     showMix(r,m.notes);say('Live mix kept.')},200)}
+function b2tState(){const e=T.find(t=>!t.buf),b=$('#b2t');b.disabled=!e;b.style.opacity=e?'':'.35';$('#b2tn').textContent=e?'':'Every track is full: erase one in Setup to bounce.'}
+async function bounceToTrack(){const dst=T.find(t=>!t.buf);if(!dst)return b2tState();const L=T.filter(t=>t.buf&&audible(t));if(!L.length)return say('Nothing is playing to bounce.');
+  if(playing)stop();say('Bouncing to track '+(dst.id+1)+'...');
+  const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,len=Math.round((tapeEnd()+2)*SR),c=new O(2,len,SR),fx=buildFx(c);fx.out.connect(c.destination);L.forEach(t=>chain(c,t,fx.sum,0,0,fx));
+  const r=await c.startRendering(),a=r.getChannelData(0),b=r.getChannelData(1),m=new Float32Array(len);let pk=0;for(let i=0;i<len;i++){m[i]=(a[i]+b[i])*.7071;pk=Math.max(pk,Math.abs(m[i]))}
+  let e=len;while(e>SR&&Math.abs(m[e-1])<1e-4)e--;const out=pk>.98?m.subarray(0,e).map(v=>v*.98/pk):m.slice(0,e);
+  lastTake=[{t:dst,prev:null}];dst.buf=out;dst.ab=null;dst.name=dst.name||'Bounce';L.forEach(t=>{t.mute=true;upd(t)});saveBuf(dst);render();b2tState();say('Bounced '+L.length+' track'+(L.length>1?'s':'')+' to track '+(dst.id+1)+'. They are muted, not erased.')}
 async function runMix(){
   if(playing)stop();
   $('#out').innerHTML='<p>Mixing down...</p>';$('#notes').innerHTML='';
@@ -860,7 +867,8 @@ $('#trlc').onchange=e=>{T[tSel].lc=e.target.checked;upd(T[tSel]);saveMeta()};
 $('#trsa').oninput=e=>{T[tSel].sa=+e.target.value;upd(T[tSel]);trRender();saveMeta()};
 $('#trsb').oninput=e=>{T[tSel].sb=+e.target.value;upd(T[tSel]);trRender();saveMeta()};
 $('#trkb').onclick=()=>{['#mixs','#sets','#libs'].forEach(close);open('#trks');trRender();wvLoop()};$('#closetrk').onclick=()=>close('#trks');
-$('#mixb').onclick=()=>{['#sets','#libs','#trks'].forEach(close);open('#mixs')};$('#closemix').onclick=()=>close('#mixs');$('#runmix').onclick=runMix;$('#livemix').onclick=liveMix;
+$('#mixb').onclick=()=>{['#sets','#libs','#trks'].forEach(close);b2tState();open('#mixs')};
+$('#b2t').onclick=()=>bounceToTrack();$('#closemix').onclick=()=>close('#mixs');$('#runmix').onclick=runMix;$('#livemix').onclick=liveMix;
 $('#setb').onclick=()=>{['#mixs','#libs','#trks'].forEach(close);eraseList();open('#sets')};$('#closeset').onclick=()=>close('#sets');
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)close('#'+s.id)}));
 $('#cal').onclick=calibrate;
