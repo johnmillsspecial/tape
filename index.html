@@ -292,6 +292,8 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
   <hr>
   <label>Mic level <select id="miclvl"><option value="0">Low, for loud sources</option><option value="8" selected>Normal</option><option value="16">High</option><option value="24">Very high, for quiet voices</option></select></label>
   <label><input type="checkbox" id="prenew"> Count-in on for new tapes</label>
+  <label>Interface boost <select id="ifboost"><option value="0">Off</option><option value="12">+12 dB</option><option value="20">+20 dB</option><option value="30">+30 dB</option></select></label>
+  <p>Extra gain for quiet sources through an interface, like a dynamic mic (SM57) whose preamp is already near the top. A limiter catches peaks when it is on.</p>
   <label><input type="checkbox" id="hearin"> Hear the input in headphones</label>
   <p>For interfaces without a direct monitor switch, like the iRig Pro I/O. Arm a track with IN to hear it, with a small delay. Never used with the phone's own mic.</p>
   <label><input type="checkbox" id="awake" checked> Keep the screen awake while tAPE is open</label>
@@ -453,6 +455,8 @@ const micDb=()=>+($('#miclvl').value||8);
 try{const m=localStorage.getItem('tape-miclvl');if(m!==null)$('#miclvl').value=m}catch(e){}
 $('#miclvl').onchange=e=>{try{localStorage.setItem('tape-miclvl',e.target.value)}catch(x){}if(srcMic&&inBoost&&ctx)inBoost.gain.setTargetAtTime(dbToG(micDb()),ctx.currentTime,.05);say('Mic level: '+e.target.selectedOptions[0].textContent.split(',')[0]+'. Watch the meter: green and amber are good, red is too hot.')};
 try{$('#prenew').checked=localStorage.getItem('tape-prenew')==='1'}catch(e){}
+try{$('#ifboost').value=String(ifDb())}catch(e){}
+$('#ifboost').onchange=e=>{try{localStorage.setItem('tape-ifboost',e.target.value)}catch(x){}if(inBoost&&!srcMic&&ctx){const d=+e.target.value;inBoost.gain.setTargetAtTime(dbToG(d),ctx.currentTime,.05);inLim.threshold.value=d>0?-3:0;inLim.ratio.value=d>0?20:1}};
 try{$('#hearin').checked=localStorage.getItem('tape-hearin')==='1'}catch(e){}
 $('#hearin').onchange=async e=>{try{localStorage.setItem('tape-hearin',e.target.checked?'1':'0')}catch(x){}setMon();if(e.target.checked&&T.some(t=>t.rec))await openInput()};
 $('#prenew').onchange=e=>{try{localStorage.setItem('tape-prenew',e.target.checked?'1':'0')}catch(x){}};
@@ -482,12 +486,14 @@ function stop(){
   live.forEach(n=>{try{n.src.stop()}catch(e){}});live=[];
   if(playing)pos=Math.max(0,P0+ctx.currentTime-T0);
   playing=false;$('#kPlay').classList.remove('dn');
-  if(recording)endRec();
-  if(mixRec)endLive();
+  const wasRec=recording;if(recording)endRec();
+  if(mixRec)endLive();if(!wasRec)rearm();
   cBeats=0;$('#ov').classList.remove('on');
 }
+const ifDb=()=>{try{return +(localStorage.getItem('tape-ifboost')||0)}catch(e){return 0}};
+function rearm(){if(!playing&&!recording&&T.some(t=>t.rec))openInput()}
 function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
-function releaseMic(){if(!mic||recording)return;if(hearOn())return;const a=syncAsked;closeInput();syncAsked=a;setSession('playback')}
+function releaseMic(){if(!mic||recording)return;if(hearOn()||!srcMic)return;const a=syncAsked;closeInput();syncAsked=a;setSession('playback')}
 async function play(){if(!ctx)return say('Audio is not available in this browser.');releaseMic();await wake();if(playing)return;startPlay(ctx.currentTime+.06)}
 function tick(at,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1600:1100;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.5,at+.002);g.gain.exponentialRampToValueAtTime(.0001,at+.05);o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+.06)}
 
@@ -514,7 +520,7 @@ async function openInput(){
     inAn=[0,1].map(k=>{const a=ctx.createAnalyser();a.fftSize=2048;sp.connect(a,k);return a});
     monG=ctx.createGain();sp.connect(monG,0);monG.connect(ctx.destination);setMon();
     capNode.port.onmessage=e=>chunks.push(e.data);
-    devKey=mic.getAudioTracks()[0].label||'default';{const iface=/scarlett|focusrite|usb|interface|audient|motu|presonus|steinberg|universal audio|zoom|behringer|apogee|tascam|roland|m-audio|irig|ik multimedia|line 6|shure|rode|blue|apogee|positive grid|boss/i.test(devKey);srcMic=!iface&&(/iphone|ipad|built-in|internal|macbook|microphone array/i.test(devKey)||nIn<2)}T.forEach(t=>{if(srcMic)t.input=0});setMon();if(srcMic){inBoost.gain.value=dbToG(micDb());inLim.threshold.value=-6;inLim.ratio.value=20}else{inBoost.gain.value=1;inLim.threshold.value=0;inLim.ratio.value=1}render();listInputs();calib=null;try{const c=localStorage.getItem(calKey());if(c!==null)calib=+c}catch(e){}
+    devKey=mic.getAudioTracks()[0].label||'default';{const iface=/scarlett|focusrite|usb|interface|audient|motu|presonus|steinberg|universal audio|zoom|behringer|apogee|tascam|roland|m-audio|irig|ik multimedia|line 6|shure|rode|blue|apogee|positive grid|boss/i.test(devKey);srcMic=!iface&&(/iphone|ipad|built-in|internal|macbook|microphone array/i.test(devKey)||nIn<2)}T.forEach(t=>{if(srcMic)t.input=0});setMon();if(srcMic){inBoost.gain.value=dbToG(micDb());inLim.threshold.value=-6;inLim.ratio.value=20}else{inBoost.gain.value=dbToG(ifDb());const lim=ifDb()>0;inLim.threshold.value=lim?-3:0;inLim.ratio.value=lim?20:1}render();listInputs();calib=null;try{const c=localStorage.getItem(calKey());if(c!==null)calib=+c}catch(e){}
     showLat();say(nIn>1?'Two inputs found.':'One input found.');
     if(calib===null&&!syncAsked){syncAsked=true;setTimeout(()=>open('#syncs'),50)}
     return true;
@@ -555,7 +561,7 @@ function endRec(){
       if(old&&!lp&&p0>=0){const F=Math.round(.005*SR);for(let k=0;k<F;k++){const w=k/F,a=p0+k,b=p1-k;if(a<old.length)out[a]=old[a]*(1-w)+out[a]*w;if(b>=0&&b<old.length&&b>p0+F)out[b]=old[b]*(1-w)+out[b]*w}}
       lastTake.push({t,prev:old});t.buf=out;t.ab=null;t.ls=0;t.le=0;saveBuf(t);
     });
-    mixBlob=null;render();say('');showKB(set);releaseMic();
+    mixBlob=null;render();say('');showKB(set);releaseMic();rearm();
   },120);
 }
 async function calibrate(){
@@ -665,6 +671,7 @@ function meters(){const now=performance.now();
     if(t.rec&&inAn.length)db=pkDb(inAn[t.input]);
     else{const n=live.find(x=>x.t===t);if(n&&n.an)db=pkDb(n.an)+gToDb(fGain(master))}
     lv[i]=db>lv[i]?db:lv[i]+(db-lv[i])*.08;if(lv[i]>=-2)hold[i]=now+1200;
+    const fv=document.getElementById('fv'+i);if(fv){if(t.rec&&inAn.length){const v=lv[i]<-59?'—':Math.round(lv[i]);const tx='IN '+v;if(fv.textContent!==tx)fv.textContent=tx;fv.style.color=lv[i]>=-2||hold[i]>now?'var(--r)':lv[i]>=-9?'var(--a)':lv[i]>=-30?'var(--g)':'var(--dim)';fv.dataset.in='1'}else if(fv.dataset.in){delete fv.dataset.in;fv.style.color='';fv.textContent=fTxt(t.fader)}}
     const el=document.getElementById('mt'+i);if(!el)return;const c=el.children;
     for(let k=0;k<5;k++){const on=k===4?(lv[i]>=-2||hold[i]>now):lv[i]>=STEP[k];if(c[k].classList.contains('on')!==on)c[k].classList.toggle('on',on)}});
 }
