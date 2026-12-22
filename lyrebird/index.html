@@ -277,9 +277,11 @@ function wav16(L,R){const n=L.length,b=new ArrayBuffer(44+n*4),v=new DataView(b)
 async function startRec(){if(!playing)return say('Start the tape first, then record.');if(!window.__lbwk){await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WK],{type:'application/javascript'})));window.__lbwk=1}
   recNode=new AudioWorkletNode(ctx,'lbcap',{numberOfInputs:1,numberOfOutputs:1,channelCount:2,channelCountMode:'explicit'});const z=ctx.createGain();z.gain.value=0;master.out.connect(recNode);recNode.connect(z);z.connect(ctx.destination);
   recChunks=[];recNode.port.onmessage=e=>recChunks.push(e.data);recNode.port.postMessage('on');recOn=true;$('#rec').textContent='STOP';$('#rec').classList.add('hot');say('Recording the performance.')}
-function stopRec(){if(!recOn)return;recOn=false;recNode.port.postMessage('off');$('#rec').textContent='RECORD';$('#rec').classList.remove('hot');
+async function stopRec(){if(!recOn)return;recOn=false;recNode.port.postMessage('off');$('#rec').textContent='RECORD';$('#rec').classList.remove('hot');
   const n=recChunks.reduce((a,c)=>a+c[0].length,0),L=new Float32Array(n),R=new Float32Array(n);let o=0;recChunks.forEach(c=>{L.set(c[0],o);R.set(c[1],o);o+=c[0].length});try{master&&master.out.disconnect(recNode)}catch(e){}
   if(!n)return;const name=(tape?tape.name:'Lyrebird')+' performance.wav',f=new File([wav16(L,R)],name,{type:'audio/wav'});
+  let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
+  if(dl){try{await dl.save({filename:name,data:f});say('Saved '+Math.round(n/SR)+' seconds of performance.')}catch(e){say('The save was cancelled.')}return}
   if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove()}
   say('Saved '+Math.round(n/SR)+' seconds of performance.')}
 $('#rec').onclick=()=>recOn?stopRec():startRec();
