@@ -245,11 +245,11 @@ function gesture(g,h){if(!M||busy[g])return;const t=now();
   else if(g==='repeats'){busy[g]=1;finger('repeats',1);const n=3+Math.floor(Math.random()*6),iv=rnd(120,400);let c=0;log('finger','Repeats x'+n);(function pump(){if(!M||c>=n){M&&tgt(M.fb.gain,perf.delayFb,.3);finger('repeats',0);busy[g]=0;return}M.fb.gain.setTargetAtTime(c%2?0.1:0.9,now(),.008);c++;setTimeout(pump,iv)})()}
   else if(g==='stutter'&&false){busy[g]=1;finger('stutter',1);const reps=2+Math.floor(Math.random()*6),sl=rnd(20,110);let c=0;log('finger','Stutter x'+reps);(function tick(){if(!M||c>=reps*2){M&&M.gain.gain.setValueAtTime(.85,now());finger('stutter',0);busy[g]=0;return}M.gain.gain.setValueAtTime(c%2?0:.85,now());c++;setTimeout(tick,sl)})()}
   else if(g==='reverse'){h=h||pick(hands.filter(x=>x.on));if(!h)return;busy[g]=1;finger('reverse',1);const d=h.buf.getChannelData(0),rb=ctx.createBuffer(1,d.length,SR),r=rb.getChannelData(0);for(let i=0;i<d.length;i++)r[i]=d[d.length-1-i];
-    const s=ctx.createBufferSource();s.buffer=rb;s.loop=true;s.playbackRate.value=h.src.playbackRate.value;const gg=ctx.createGain();gg.gain.value=0;s.connect(gg);gg.connect(M.bus);s.start();const hold=rnd(2000,6000),lvl=h.g.gain.value;tgt(gg.gain,lvl||h.home,.15);tgt(h.g.gain,0,.15);log('finger','Reverse '+h.name+' '+Math.round(hold/1000)+'s');
-    setTimeout(()=>{tgt(gg.gain,0,.2);if(h.on)tgt(h.g.gain,lvl||h.home,.2);setTimeout(()=>{try{s.stop();gg.disconnect()}catch(e){}finger('reverse',0);busy[g]=0},800)},hold)}
-  else if(g==='granular'){h=h||pick(hands.filter(x=>x.on));if(!h)return;busy[g]=1;finger('granular',1);const hold=rnd(3000,9000),gm=rnd(.02,.09),sc=rnd(.3,.9),lvl=h.g.gain.value;tgt(h.g.gain,(lvl||h.home)*.1,.3);log('finger','Granular on '+h.name);
+    const s=ctx.createBufferSource();s.buffer=rb;s.loop=true;s.playbackRate.value=h.src.playbackRate.value;const gg=ctx.createGain();gg.gain.value=0;s.connect(gg);gg.connect(M.bus);s.start();const hold=rnd(2000,6000),lvl=h.g.gain.value;tgt(gg.gain,h.home,.15);tgt(h.g.gain,0,.15);log('finger','Reverse '+h.name+' '+Math.round(hold/1000)+'s');
+    setTimeout(()=>{tgt(gg.gain,0,.2);if(h.on)tgt(h.g.gain,h.home,.2);setTimeout(()=>{try{s.stop();gg.disconnect()}catch(e){}finger('reverse',0);busy[g]=0},800)},hold)}
+  else if(g==='granular'){h=h||pick(hands.filter(x=>x.on));if(!h)return;busy[g]=1;finger('granular',1);const hold=rnd(3000,9000),gm=rnd(.02,.09),sc=rnd(.3,.9),lvl=h.g.gain.value;tgt(h.g.gain,h.home*.15,.3);log('finger','Granular on '+h.name);
     const iv=setInterval(()=>{if(!M)return clearInterval(iv);const gg=ctx.createGain(),t0=now();gg.gain.setValueAtTime(0,t0);gg.gain.linearRampToValueAtTime(rnd(.25,.6),t0+gm*.3);gg.gain.linearRampToValueAtTime(0,t0+gm);gg.connect(M.bus);const s=ctx.createBufferSource();s.buffer=h.buf;const pos=((Date.now()-h.started)/1000*h.base)%h.buf.duration;s.connect(gg);s.start(t0,clamp(pos+rnd(-sc,sc),0,Math.max(0,h.buf.duration-gm)),gm);setTimeout(()=>{try{gg.disconnect()}catch(e){}},gm*1000+80)},gm*400);
-    setTimeout(()=>{clearInterval(iv);if(h.on)tgt(h.g.gain,lvl||h.home,.4);finger('granular',0);busy[g]=0},hold)}}
+    setTimeout(()=>{clearInterval(iv);if(h.on)tgt(h.g.gain,h.home,.4);finger('granular',0);busy[g]=0},hold)}}
 
 /* ---------- glitch & drift ---------- */
 function glitch(){if(!M)return;const k=Math.floor(Math.random()*5),t=now();
@@ -261,7 +261,7 @@ let glitchProb=.1,timers=[];
 function startLoops(){timers.forEach(clearInterval);timers=[
   setInterval(()=>{if(running&&Math.random()<glitchProb*.5)glitch()},3000),
   setInterval(()=>{if(!running)return;const r=persona.p.filter;if(Math.random()<.3)setFilter(20000);else if(Math.random()<.5)setFilter(clamp(perf.filter*rnd(.75,1.6),r[0],r[1]))},5000),
-  setInterval(()=>{if(!running||!M)return;if(!busy.freeze&&M.gain.gain.value<.6)tgt(M.gain.gain,.85,.3);if(perf.filter<900&&Math.random()<.5)setFilter(20000)},4000),
+  setInterval(()=>{if(!running||!M)return;if(!busy.reverse&&!busy.granular)hands.forEach(h=>{if(h.on&&h.g.gain.value<h.home*.5)tgt(h.g.gain,h.home,.5)});if(!busy.freeze&&M.gain.gain.value<.6)tgt(M.gain.gain,.85,.3);if(perf.filter<900&&Math.random()<.5)setFilter(20000)},4000),
   setInterval(()=>{if(running&&Math.random()<.22)gesture(pick(persona.gest))},6000),
   setInterval(()=>{if(!running)return;const on=hands.filter(h=>h.on&&!h.found),off=hands.filter(h=>!h.on&&!h.found),loud=on.filter(h=>h.g.gain.value>.03);
     if(!loud.length&&off.concat(on).length){const h=pick(off.length?off:on);h.home=Math.max(h.home,.3);handOn(h,h.home,2);log('conductor','Nothing audible, so '+h.name+' comes in.');return}
@@ -288,14 +288,14 @@ async function forage(){if(!foundOn||!running)return;finger('fetch',1);
 /* ---------- the conductor ---------- */
 async function think(){if(!running)return;clearTimeout(thinkT);cycle++;$('#dot').classList.add('think');
   const el=Math.round((Date.now()-startedAt)/1000),mins=el/60,arc=mins<2?'opening':mins<8?'developing':mins<20?'complex':'late';
-  const st=hands.map(h=>({hand:h.name,on:h.on,level:Math.round(h.g.gain.value*100),seconds:h.on?Math.round((Date.now()-h.started)/1000):0,found:h.found}));
+  const st=hands.map(h=>({hand:h.name,on:h.on,level:Math.round(clamp(h.g.gain.value/Math.max(h.home,.01),0,1.5)*100),seconds:h.on?Math.round((Date.now()-h.started)/1000):0,found:h.found}));
   let d=null;
   if(sampleFn){const prompt=`You are the Conductor of FINGERS, composing live from a musician's own tape loops. The loops themselves are fixed: never ask to change their audio or loop points. You shape the performance around them.
 PERSONA: ${persona.name}. ${persona.desc}
 ARC: ${arc} (${Math.floor(mins)}m in). Hands (tape tracks). Use these hand names exactly: ${hands.map(h=>JSON.stringify(h.name)).join(', ')}. State: ${JSON.stringify(st)}
 Recent decisions: ${history.slice(-3).join(' | ')||'none yet'}
 ${foundOn&&forageOK!==false?'A "found" hand can bring in foraged archive recordings with the forage command.':''}
-PRINCIPLES: restraint is power; one hand alone is often stronger than all of them. Keep it moving: something audible should change every 10 to 30 seconds, but each change should mean something. Remove hands as often as you add them. Delay is a rare gesture, glitch is punctuation. Opening: sparse. Developing: build slowly. Complex: brief peak. Late: strip back to something essential.
+PRINCIPLES: restraint is power; one hand alone is often stronger than all of them. Keep it moving: something audible should change every 10 to 30 seconds, but each change should mean something. Remove hands as often as you add them. Delay is a rare gesture, glitch is punctuation. Opening: sparse, but after the first minute keep at least two hands playing at a clear level. Never leave a lone hand quiet. Developing: build slowly. Complex: brief peak. Late: strip back to something essential.
 Reply ONLY with JSON: {"decision":"what and WHY, one sentence","actions":[{"hand":"exact hand name or master","command":"activate|deactivate|set_energy|gesture|set_delay|set_phaser|set_chorus|set_filter|set_reverb|forage","value":"..."}],"personaShift":false,"nextThinkSeconds":20,"arcNote":"where the piece is heading, one short sentence"}
 values: set_energy 0.0-1.0; gesture freeze|speed|repeats|reverse|granular; set_delay none|dub|slapback|flutter|runaway|dotted; set_phaser off|slow|medium|fast|psychedelic; set_chorus off|subtle|warm|wide|lush; set_filter Hz 500-20000 (master; keep it open most of the time); set_reverb 0-1 (master). Use at most 3 actions. nextThinkSeconds 8-40.`;
     try{d=await sampleFn.json(prompt,{modelTier:'default'})}catch(e){if(e&&e.code==='not_granted'){sampleFn=null;log('system','Claude is off for this page, so the Conductor is using its own rules.')}}}
