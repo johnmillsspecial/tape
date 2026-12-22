@@ -192,8 +192,8 @@ const finger=(n,on)=>{const el=document.getElementById('fp_'+n);if(el)el.classLi
 function irBuf(sec){const len=Math.round(sec*SR),b=ctx.createBuffer(2,len,SR);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2)}return b}
 function buildMaster(){const m={};
   m.bus=ctx.createGain();m.filt=ctx.createBiquadFilter();m.filt.type='lowpass';m.filt.frequency.value=20000;m.filt.Q.value=.8;m.gain=ctx.createGain();m.gain.value=.85;
-  m.out=ctx.createGain();m.out.gain.value=1.7;m.an=ctx.createAnalyser();m.an.fftSize=2048;
-  m.dl=ctx.createDelay(4);m.dl.delayTime.value=.375;m.fb=ctx.createGain();m.fb.gain.value=.3;m.dlWet=ctx.createGain();m.dlWet.gain.value=0;m.dl.connect(m.fb);m.fb.connect(m.dl);m.dl.connect(m.dlWet);
+  m.out=ctx.createGain();m.out.gain.value=1.35;m.an=ctx.createAnalyser();m.an.fftSize=2048;
+  m.dl=ctx.createDelay(4);m.dl.delayTime.value=.375;m.fb=ctx.createGain();m.fb.gain.value=.3;m.dlWet=ctx.createGain();m.dlWet.gain.value=0;m.fbHp=ctx.createBiquadFilter();m.fbHp.type='highpass';m.fbHp.frequency.value=180;m.fbLp=ctx.createBiquadFilter();m.fbLp.type='lowpass';m.fbLp.frequency.value=3500;m.fbSat=ctx.createWaveShaper();{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(x*1.2)/Math.tanh(1.2)}m.fbSat.curve=c}m.dl.connect(m.fbHp);m.fbHp.connect(m.fbLp);m.fbLp.connect(m.fbSat);m.fbSat.connect(m.fb);m.fb.connect(m.dl);m.dl.connect(m.dlWet);
   m.cv=ctx.createConvolver();m.cv.buffer=irBuf(4);m.rv=ctx.createGain();m.rv.gain.value=0;
   m.ph=[0,1,2,3].map(i=>{const a=ctx.createBiquadFilter();a.type='allpass';a.frequency.value=400+i*200;a.Q.value=.5;return a});for(let i=1;i<4;i++)m.ph[i-1].connect(m.ph[i]);
   m.phG=ctx.createGain();m.phG.gain.value=0;m.phL=ctx.createOscillator();m.phL.frequency.value=.3;m.phLG=ctx.createGain();m.phLG.gain.value=0;m.phL.connect(m.phLG);m.ph.forEach(a=>m.phLG.connect(a.frequency));m.phL.start();
@@ -225,24 +225,24 @@ function handOff(h,fade){h.on=false;tgt(h.g.gain,0,(fade||persona.fade)/3);rende
 
 /* ---------- effects (from v0.6) ---------- */
 const DELAY={none:()=>{tgt(M.dlWet.gain,0,.5);perf.delayMix=0},
- dub:()=>{perf.delayTime=rnd(.6,1.4);perf.delayFb=rnd(.6,.8);perf.delayMix=rnd(.4,.7);applyDelay()},
+ dub:()=>{perf.delayTime=rnd(.6,1.4);perf.delayFb=rnd(.45,.6);perf.delayMix=rnd(.4,.7);applyDelay()},
  slapback:()=>{perf.delayTime=rnd(.06,.14);perf.delayFb=rnd(.1,.25);perf.delayMix=rnd(.3,.5);applyDelay()},
- flutter:()=>{perf.delayTime=rnd(.02,.06);perf.delayFb=rnd(.55,.8);perf.delayMix=rnd(.4,.7);applyDelay()},
- dotted:()=>{perf.delayTime=rnd(.3,.45);perf.delayFb=rnd(.45,.65);perf.delayMix=rnd(.35,.6);applyDelay()},
- runaway:()=>{tgt(M.dl.delayTime,rnd(.3,.8),.3);tgt(M.fb.gain,rnd(.88,.96),.2);tgt(M.dlWet.gain,rnd(.7,.9),.3);setTimeout(()=>{if(!M)return;tgt(M.fb.gain,perf.delayFb,1);tgt(M.dlWet.gain,perf.delayMix,1)},rnd(1500,4500))}};
-function applyDelay(){tgt(M.dl.delayTime,perf.delayTime,.3);tgt(M.fb.gain,perf.delayFb,.3);tgt(M.dlWet.gain,perf.delayMix,.5)}
+ flutter:()=>{perf.delayTime=rnd(.02,.06);perf.delayFb=rnd(.4,.55);perf.delayMix=rnd(.4,.7);applyDelay()},
+ dotted:()=>{perf.delayTime=rnd(.3,.45);perf.delayFb=rnd(.35,.5);perf.delayMix=rnd(.35,.6);applyDelay()},
+ runaway:()=>{tgt(M.dl.delayTime,rnd(.3,.8),.3);tgt(M.fb.gain,rnd(.7,.78),.2);tgt(M.dlWet.gain,rnd(.45,.6),.3);setTimeout(()=>{if(!M)return;tgt(M.fb.gain,perf.delayFb,1);tgt(M.dlWet.gain,perf.delayMix,1)},rnd(1500,3000))}};
+function applyDelay(){perf.delayFb=Math.min(perf.delayFb,.65);perf.delayMix=Math.min(perf.delayMix,.6);tgt(M.dl.delayTime,perf.delayTime,.3);tgt(M.fb.gain,perf.delayFb,.3);tgt(M.dlWet.gain,perf.delayMix,.5)}
 function setDelay(n){if(!DELAY[n])return;DELAY[n]();finger('delay',n!=='none');log('finger','Delay: '+n)}
 const PHS={off:null,slow:[.2,300,.35],medium:[.6,500,.45],fast:[1.8,800,.55],psychedelic:[4,1200,.65]};
 function setPhaser(n){const s=PHS[n];if(s===undefined)return;if(!s){tgt(M.phG.gain,0,.5);tgt(M.phLG.gain,0,.5)}else{tgt(M.phL.frequency,s[0],.3);tgt(M.phLG.gain,s[1],.3);tgt(M.phG.gain,s[2],.5)}finger('phaser',!!s);log('finger','Phaser: '+n)}
 const CHS={off:null,subtle:[.15,.004,.6,.015],warm:[.25,.008,.8,.02],wide:[.4,.012,1,.025],lush:[.55,.018,.5,.03]};
 function setChorus(n){const s=CHS[n];if(s===undefined)return;if(!s){tgt(M.chG.gain,0,.8)}else{tgt(M.ch.delayTime,s[3],.3);tgt(M.chL.frequency,s[2],.3);tgt(M.chLG.gain,s[1],.3);tgt(M.chG.gain,s[0],.5)}finger('chorus',!!s);log('finger','Chorus: '+n)}
 function setFilter(f){perf.filter=clamp(f,500,20000);tgt(M.filt.frequency,perf.filter,.6);finger('filter',perf.filter<15000)}
-function setReverb(v){perf.reverb=clamp(v,0,1);tgt(M.rv.gain,perf.reverb*.85,.6)}
+function setReverb(v){perf.reverb=clamp(v,0,1);tgt(M.rv.gain,perf.reverb*.45,.6)}
 
 function gesture(g,h){if(!M||busy[g])return;const t=now();
-  if(g==='freeze'){busy[g]=1;finger('freeze',1);const hold=rnd(2000,7000);tgt(M.fb.gain,.97,.05);tgt(M.dlWet.gain,1,.1);tgt(M.gain.gain,.35,.1);log('finger','Freeze '+Math.round(hold/1000)+'s');setTimeout(()=>{if(!M)return;tgt(M.gain.gain,.85,.4);tgt(M.fb.gain,perf.delayFb,.9);tgt(M.dlWet.gain,perf.delayMix,.9);finger('freeze',0);busy[g]=0},hold)}
+  if(g==='freeze'){busy[g]=1;finger('freeze',1);const hold=rnd(2000,7000);tgt(M.fb.gain,.75,.05);tgt(M.dlWet.gain,1,.1);tgt(M.gain.gain,.35,.1);log('finger','Freeze '+Math.round(hold/1000)+'s');setTimeout(()=>{if(!M)return;tgt(M.gain.gain,.85,.4);tgt(M.fb.gain,perf.delayFb,.9);tgt(M.dlWet.gain,perf.delayMix,.9);finger('freeze',0);busy[g]=0},hold)}
   else if(g==='speed'){busy[g]=1;finger('speed',1);const st=perf.delayTime,dn=Math.random()<.5,to=dn?Math.max(.02,st*.12):Math.min(3.8,st*4),dur=rnd(.7,2);M.dl.delayTime.cancelScheduledValues(t);M.dl.delayTime.setValueAtTime(st,t);M.dl.delayTime.linearRampToValueAtTime(to,t+dur);log('finger','Delay speed '+(dn?'down':'up'));setTimeout(()=>{if(!M)return;tgt(M.dl.delayTime,st,.5);finger('speed',0);busy[g]=0},dur*1000+rnd(400,1600))}
-  else if(g==='repeats'){busy[g]=1;finger('repeats',1);const n=3+Math.floor(Math.random()*6),iv=rnd(120,400);let c=0;log('finger','Repeats x'+n);(function pump(){if(!M||c>=n){M&&tgt(M.fb.gain,perf.delayFb,.3);finger('repeats',0);busy[g]=0;return}M.fb.gain.setTargetAtTime(c%2?0.1:0.9,now(),.008);c++;setTimeout(pump,iv)})()}
+  else if(g==='repeats'){busy[g]=1;finger('repeats',1);const n=3+Math.floor(Math.random()*6),iv=rnd(120,400);let c=0;log('finger','Repeats x'+n);(function pump(){if(!M||c>=n){M&&tgt(M.fb.gain,perf.delayFb,.3);finger('repeats',0);busy[g]=0;return}M.fb.gain.setTargetAtTime(c%2?0.1:0.72,now(),.008);c++;setTimeout(pump,iv)})()}
   else if(g==='stutter'&&false){busy[g]=1;finger('stutter',1);const reps=2+Math.floor(Math.random()*6),sl=rnd(20,110);let c=0;log('finger','Stutter x'+reps);(function tick(){if(!M||c>=reps*2){M&&M.gain.gain.setValueAtTime(.85,now());finger('stutter',0);busy[g]=0;return}M.gain.gain.setValueAtTime(c%2?0:.85,now());c++;setTimeout(tick,sl)})()}
   else if(g==='reverse'){h=h||pick(hands.filter(x=>x.on));if(!h)return;busy[g]=1;finger('reverse',1);const d=h.buf.getChannelData(0),rb=ctx.createBuffer(1,d.length,SR),r=rb.getChannelData(0);for(let i=0;i<d.length;i++)r[i]=d[d.length-1-i];
     const s=ctx.createBufferSource();s.buffer=rb;s.loop=true;s.playbackRate.value=h.src.playbackRate.value;const gg=ctx.createGain();gg.gain.value=0;s.connect(gg);gg.connect(M.bus);s.start();const hold=rnd(2000,6000),lvl=h.g.gain.value;tgt(gg.gain,h.home,.15);tgt(h.g.gain,0,.15);log('finger','Reverse '+h.name+' '+Math.round(hold/1000)+'s');
@@ -255,13 +255,13 @@ function gesture(g,h){if(!M||busy[g])return;const t=now();
 function glitch(){if(!M)return;const k=Math.floor(Math.random()*5),t=now();
   if(k<=1){if(busy.freeze)return;const g=M.gain.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.006);g.setTargetAtTime(.85,t+rnd(.05,.15),.008);log('finger','Dropout')}
   else if(k===2){const c=perf.filter;M.filt.frequency.cancelScheduledValues(t);M.filt.frequency.setTargetAtTime(300,t,.01);setTimeout(()=>M&&tgt(M.filt.frequency,c,.2),rnd(80,430));log('finger','Filter slam')}
-  else if(k===3){M.fb.gain.cancelScheduledValues(t);M.dlWet.gain.cancelScheduledValues(t);M.fb.gain.setTargetAtTime(.95,t,.01);M.dlWet.gain.setTargetAtTime(1,t,.01);setTimeout(()=>{if(!M)return;tgt(M.fb.gain,perf.delayFb,.4);tgt(M.dlWet.gain,perf.delayMix,.4)},rnd(300,1000));log('finger','Delay spike')}
+  else if(k===3){M.fb.gain.cancelScheduledValues(t);M.dlWet.gain.cancelScheduledValues(t);M.fb.gain.setTargetAtTime(.75,t,.01);M.dlWet.gain.setTargetAtTime(1,t,.01);setTimeout(()=>{if(!M)return;tgt(M.fb.gain,perf.delayFb,.4);tgt(M.dlWet.gain,perf.delayMix,.4)},rnd(300,1000));log('finger','Delay spike')}
   else{const c=perf.filter;M.filt.frequency.cancelScheduledValues(t);M.filt.frequency.setTargetAtTime(20000,t,.01);M.filt.frequency.setTargetAtTime(400,t+.05,.08);setTimeout(()=>M&&tgt(M.filt.frequency,c,.3),rnd(280,630));log('finger','Filter scream')}}
 let glitchProb=.1,timers=[];
 function startLoops(){timers.forEach(clearInterval);timers=[
   setInterval(()=>{if(running&&Math.random()<glitchProb*.5)glitch()},3000),
   setInterval(()=>{if(!running)return;const r=persona.p.filter;if(Math.random()<.3)setFilter(20000);else if(Math.random()<.5)setFilter(clamp(perf.filter*rnd(.75,1.6),r[0],r[1]))},5000),
-  setInterval(()=>{if(!running||!M)return;if(!busy.reverse&&!busy.granular)hands.forEach(h=>{if(h.on&&h.g.gain.value<h.home*.5)tgt(h.g.gain,h.home,.5)});if(!busy.freeze&&M.gain.gain.value<.6)tgt(M.gain.gain,.85,.3);if(perf.filter<900&&Math.random()<.5)setFilter(20000)},4000),
+  setInterval(()=>{if(!running||!M)return;if(M.fb.gain.value>.66&&!busy.freeze&&!busy.repeats)tgt(M.fb.gain,Math.min(perf.delayFb,.6),.8);if(!busy.reverse&&!busy.granular)hands.forEach(h=>{if(h.on&&h.g.gain.value<h.home*.5)tgt(h.g.gain,h.home,.5)});if(!busy.freeze&&M.gain.gain.value<.6)tgt(M.gain.gain,.85,.3);if(perf.filter<900&&Math.random()<.5)setFilter(20000)},4000),
   setInterval(()=>{if(running&&Math.random()<.22)gesture(pick(persona.gest))},6000),
   setInterval(()=>{if(!running)return;const on=hands.filter(h=>h.on&&!h.found),off=hands.filter(h=>!h.on&&!h.found),loud=on.filter(h=>h.g.gain.value>.03);
     if(!loud.length&&off.concat(on).length){const h=pick(off.length?off:on);h.home=Math.max(h.home,.3);handOn(h,h.home,2);log('conductor','Nothing audible, so '+h.name+' comes in.');return}
