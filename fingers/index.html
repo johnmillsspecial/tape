@@ -255,7 +255,7 @@ function gesture(g,h){if(!M||busy[g])return;const t=now();
 function glitch(){if(!M)return;const k=3,t=now();
   if(k<=1){if(busy.freeze)return;const g=M.gain.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.006);g.setTargetAtTime(.85,t+rnd(.05,.15),.008);log('finger','Dropout')}
   else if(k===2){const c=perf.filter;M.filt.frequency.cancelScheduledValues(t);M.filt.frequency.setTargetAtTime(300,t,.01);setTimeout(()=>M&&tgt(M.filt.frequency,c,.2),rnd(80,430));log('finger','Filter slam')}
-  else if(k===3){M.fb.gain.cancelScheduledValues(t);M.dlWet.gain.cancelScheduledValues(t);M.fb.gain.setTargetAtTime(.75,t,.01);M.dlWet.gain.setTargetAtTime(1,t,.01);setTimeout(()=>{if(!M)return;tgt(M.fb.gain,perf.delayFb,.4);tgt(M.dlWet.gain,perf.delayMix,.4)},rnd(300,1000));log('finger','Delay spike')}
+  else if(k===3){M.fb.gain.cancelScheduledValues(t);M.dlWet.gain.cancelScheduledValues(t);const fb=rnd(.45,.62),wet=rnd(.4,.6);M.fb.gain.setTargetAtTime(fb,t,.02);M.dlWet.gain.setTargetAtTime(wet,t,.02);setTimeout(()=>{if(!M)return;tgt(M.fb.gain,perf.delayFb,.5);tgt(M.dlWet.gain,perf.delayMix,.5)},rnd(300,900));log('finger','Delay spike')}
   else{const c=perf.filter;M.filt.frequency.cancelScheduledValues(t);M.filt.frequency.setTargetAtTime(20000,t,.01);M.filt.frequency.setTargetAtTime(400,t+.05,.08);setTimeout(()=>M&&tgt(M.filt.frequency,c,.3),rnd(280,630));log('finger','Filter scream')}}
 let glitchProb=.1,timers=[];
 function startLoops(){timers.forEach(clearInterval);timers=[
