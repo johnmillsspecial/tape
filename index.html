@@ -28,6 +28,12 @@ button,input,select{font:inherit;color:inherit}
 .pb{display:flex;justify-content:space-between;align-items:center;gap:4px;min-height:26px;padding:0 6px;border-radius:4px;border:1px solid var(--edge);background:none;cursor:pointer;font:600 12px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;color:var(--dim)}
 .pb b{font-weight:600;color:var(--ink);letter-spacing:0;white-space:nowrap}
 .pb[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ft{margin-top:10px}
+.ft>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:6px;background:none;color:var(--dim);font:600 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;cursor:pointer}
+.ft>summary::-webkit-details-marker{display:none}
+.ft>summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.ft[open]>summary::after{transform:rotate(-135deg) translate(-2px,0)}
+.ft[open]>summary{color:var(--ink);border-color:var(--ink)}
 .pb[aria-pressed=true] b{color:var(--bg)}
 .pb.tr[aria-pressed=false] b{color:var(--hi)}
 .kv{font:600 12px/1 "Barlow Condensed",sans-serif;color:var(--ink);white-space:nowrap}
@@ -285,7 +291,7 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
   <p style="color:var(--ink)">Sync: <b id="latv">not checked yet</b></p>
   <p>tAPE checks how long your device takes to play and record, so new takes line up with the old ones.</p>
   <div class="row"><button class="small" id="cal">CHECK AGAIN</button></div>
-  <details style="margin-top:10px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim)">Fine-tune</summary>
+  <details class="ft"><summary>FINE-TUNE</summary>
   <p>If overdubs still feel early or late, slide until they sit right.</p>
   <label style="display:grid;grid-template-columns:auto minmax(0,1fr) 4em">Nudge <input type="range" id="nudge" min="-100" max="100" step="1" value="0"><output id="nudgev">0 ms</output></label>
   </details>
