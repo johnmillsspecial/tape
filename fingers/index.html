@@ -88,7 +88,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .fp.on{border-color:var(--cyan);color:var(--cyan)}
 #pname{color:#000;background:var(--slime);border:none}
 #dot{width:10px;height:10px;border-radius:50%;background:#444;flex:none}
-#dot.think{background:var(--yel);animation:pm 1s infinite}#dot.rec{background:var(--mag)}
+#dot.on{background:#2f5a1a;box-shadow:0 0 0 2px var(--yel)}#dot.off{background:#444;box-shadow:0 0 0 2px #a33}#dot.think{background:var(--yel);animation:pm 1s infinite}#dot.rec{background:var(--mag)}
 #says .l b{width:66px;text-transform:uppercase;letter-spacing:.1em;font-size:9px}
 #row2{display:flex;gap:6px}#row2 .ol{flex:1;min-height:44px}
 </style>
@@ -308,7 +308,7 @@ ${foundOn&&forageOK!==false?'A "found" hand can bring in foraged archive recordi
 PRINCIPLES: restraint is power; one hand alone is often stronger than all of them. Keep it moving: something audible should change every 10 to 30 seconds, but each change should mean something. Remove hands as often as you add them. Delay is a rare gesture, glitch is punctuation. Never deactivate the last playing hand. A hand that is on but has soundingNow false is in a silent part of its loop; it does not count as playing. Opening: sparse, but after the first minute keep at least two hands playing at a clear level. Never leave a lone hand quiet. Developing: build slowly. Complex: brief peak. Late: strip back to something essential.
 Reply ONLY with JSON: {"decision":"what and WHY, one sentence","actions":[{"hand":"exact hand name or master","command":"activate|deactivate|set_energy|gesture|set_delay|set_phaser|set_chorus|set_filter|set_reverb|forage","value":"..."}],"personaShift":false,"nextThinkSeconds":20,"arcNote":"where the piece is heading, one short sentence"}
 values: set_energy 0.0-1.0; gesture freeze|repeats|reverse|granular; set_delay none|dub|slapback|flutter|runaway|dotted; set_phaser off|slow|medium|fast|psychedelic; set_chorus off|subtle|warm|wide|lush; set_filter Hz 1500-20000 (master; keep it open most of the time); set_reverb 0-1 (master). Use at most 3 actions. nextThinkSeconds 8-40.`;
-    try{d=await sampleFn.json(prompt,{modelTier:'default'})}catch(e){if(e&&e.code==='not_granted'){sampleFn=null;log('system','Claude is off for this page, so the Conductor is using its own rules.')}}}
+    try{d=await sampleFn.json(prompt,{modelTier:'default'})}catch(e){if(e&&e.code==='not_granted'){sampleFn=null;$('#dot').classList.remove('on');$('#dot').classList.add('off');log('system','Claude is off for this page, so the Conductor is using its own rules.')}}}
   $('#dot').classList.remove('think');
   if(d&&d.decision){head(d.decision);log('conductor',d.decision,d.arcNote);history.push(d.decision);if(history.length>10)history.shift();
     if(d.personaShift&&!locked)pickPersona();
@@ -396,7 +396,7 @@ setInterval(()=>{if(ctx&&running&&ctx.state!=='running')$('#wake').hidden=false}
 
 pickPersona();
 log('system','Choose a tape. Each track becomes a hand; the Conductor plays them.');
-(async()=>{try{const c=window.claude;if(c&&c.use){sampleFn=await c.use('sample');if(sampleFn)log('system','Conductor connected to Claude.')}}catch(e){}if(!sampleFn)log('system','Conductor running on its own rules.')})();
+(async()=>{try{const c=window.claude;if(c&&c.use){sampleFn=await c.use('sample');$('#dot').classList.add('on');if(sampleFn)log('system','Conductor connected to Claude.')}}catch(e){}if(!sampleFn)log('system','Conductor running on its own rules.')})();
 }
 
 </script>
